@@ -17,10 +17,10 @@ height = 33;
 wt = 2.2;
 _eps = 0.1;
 
-hook_off = 2.5;
+hook_off = 3.5;
 hook_t = 2.4;
 hook_l = 3;
-hook_h = 12;
+hook_h = 10;//12;
 
 // short wall
 short_wall_off = 4;
@@ -85,20 +85,20 @@ module battery_cover()
 
             hull()
             {
-                cylinderpp(d=oa_d-hook_off-hook_t,h=_eps);
+                cylinderpp(d=oa_d-2*hook_off,h=_eps);
                 translate([-outer_arc_shift,0,height])
-                    cylinderpp(d=oa_d-hook_off-hook_t,h=_eps);
+                    cylinderpp(d=oa_d-2*hook_off,h=_eps);
             }
         }
 
     }
 
     // hook
-    pts = [ [cos(_ang)*oa_d/2+ _hook_h_in_total_h*outer_arc_shift/2,-hook_h/2],
-            [cos(_ang)*oa_d/2+ -_hook_h_in_total_h*outer_arc_shift/2, hook_h/2],
-            [cos(_ang)*oa_d/2+ -_hook_h_in_total_h*outer_arc_shift/2-hook_t, hook_h/2],
-            [cos(_ang)*oa_d/2+ _hook_h_in_total_h*outer_arc_shift/2-hook_t, -hook_h/2]];
-    translate([-outer_arc_shift/2,-outer_arc_length/2+.1,height/2])
+    pts = [ [cos(_ang)*oa_D/2+ _hook_h_in_total_h*outer_arc_shift/2,-hook_h/2],
+            [cos(_ang)*oa_D/2+ -_hook_h_in_total_h*outer_arc_shift/2, hook_h/2],
+            [cos(_ang)*oa_D/2+ -_hook_h_in_total_h*outer_arc_shift/2-hook_t, hook_h/2],
+            [cos(_ang)*oa_D/2+ _hook_h_in_total_h*outer_arc_shift/2-hook_t, -hook_h/2]];
+    translate([-outer_arc_shift/2-hook_off,-outer_arc_length/2+.1,height/2])
     rotate_extrudepp(sector=[-((hook_l)/(3.14*oa_d))*360, 0])
         polygon(pts);
     
