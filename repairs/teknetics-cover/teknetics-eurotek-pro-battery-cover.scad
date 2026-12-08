@@ -22,6 +22,11 @@ hook_t = 2.4;
 hook_l = 3;
 hook_h = 12;
 
+// short wall
+short_wall_off = 4;
+short_wall_off_d_top = 13; 
+short_wall_off_d_bottom = 18; 
+
 
 module battery_cover()
 {
@@ -74,8 +79,8 @@ module battery_cover()
                         cylinderpp(d=oa_D,h=_eps);
                 }
                 //rotate([0,0,_ang])
-                translate([0,outer_arc_length/2,0])
-                    cubepp([oa_d,wt,3*height], align="xY");
+                translate([0,-outer_arc_length/2,0])
+                    cubepp([oa_d,wt,3*height], align="xy");
             }
 
             hull()
@@ -88,15 +93,69 @@ module battery_cover()
 
     }
 
-    //
+    // hook
     pts = [ [cos(_ang)*oa_d/2+ _hook_h_in_total_h*outer_arc_shift/2,-hook_h/2],
             [cos(_ang)*oa_d/2+ -_hook_h_in_total_h*outer_arc_shift/2, hook_h/2],
             [cos(_ang)*oa_d/2+ -_hook_h_in_total_h*outer_arc_shift/2-hook_t, hook_h/2],
             [cos(_ang)*oa_d/2+ _hook_h_in_total_h*outer_arc_shift/2-hook_t, -hook_h/2]];
-    translate([-outer_arc_shift/2,outer_arc_length/2-0.1,height/2])
-    rotate_extrudepp(sector=[0, ((hook_l)/(3.14*oa_d))*360])
+    translate([-outer_arc_shift/2,-outer_arc_length/2+.1,height/2])
+    rotate_extrudepp(sector=[-((hook_l)/(3.14*oa_d))*360, 0])
         polygon(pts);
     
+    // shorter wall
+    hull()
+    {
+        // inner wall
+        difference()
+        {
+            intersection()
+            {
+                hull()
+                {
+                    cylinderpp(d=oa_D,h=_eps);
+                    translate([-outer_arc_shift,0,height])
+                        cylinderpp(d=oa_D,h=_eps);
+                }
+                translate([0,outer_arc_length/2,0])
+                    cubepp([oa_d,1,3*height], align="xY");
+            }
+
+            hull()
+            {
+                cylinderpp(d=oa_d,h=_eps);
+                translate([-outer_arc_shift,0,height])
+                    cylinderpp(d=oa_d,h=_eps);
+            }
+        }
+
+        // longer wall
+        translate([0,short_wall_off,0])
+        difference()
+        {
+            intersection()
+            {
+                hull()
+                {
+                    translate([-short_wall_off_d_bottom,0,0])
+                        cylinderpp(d=oa_D,h=_eps);
+                    translate([-outer_arc_shift-short_wall_off_d_top,0,height])
+                        cylinderpp(d=oa_D,h=_eps);
+                }
+                translate([0,outer_arc_length/2,0])
+                    cubepp([oa_d,wt,3*height], align="xY");
+            }
+
+            hull()
+            {
+                translate([-short_wall_off_d_bottom,0,0])
+                    cylinderpp(d=oa_d,h=_eps);
+                translate([-outer_arc_shift-short_wall_off_d_top,0,height])
+                    cylinderpp(d=oa_d,h=_eps);
+            }
+        }
+    }
+
+
 }
 
 $fa = 4;
