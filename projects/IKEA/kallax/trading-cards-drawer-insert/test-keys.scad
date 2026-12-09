@@ -10,7 +10,17 @@
 // tag. The set that presses in with the blocks touching gives KD_KEY_GAP; then tune
 // KD_KEY_CLEARANCE and KD_KEY_INTERFERENCE for the press fit. None of these change the posts.
 //
-// PART: "blocks", "keys", "assembly" (preview: the blocks KD_KEY_GAP apart, the keys in)
+// The joint blocks are pieces of the joint end (on the bed): four corners with the joint pockets
+// (deeper by KD_KEY_SAG), one divider end with the bolt hole and the nut slot, and a coupon of the
+// stop frame with the countersink. Two sets of corners with the joint X key between them test the
+// joint keys; the divider block with the coupon tests the bolt, the nut and the countersink.
+//
+// PART: "blocks"        outer corner and divider blocks
+//       "corners"       outer corner blocks only
+//       "keys"          outer keys, one set per gap of KD_TEST_KEY_GAPS, with labels
+//       "joint-blocks"  joint corner blocks, the joint divider block and the frame coupon
+//       "joint-keys"    joint keys X, V, P
+//       "assembly"      preview: the outer blocks KD_KEY_GAP apart with the keys in
 //     openscad -D 'PART="blocks"' -o key-blocks.stl test-keys.scad
 
 include<kallax-defaults.scad>
@@ -18,7 +28,7 @@ include<kallax-corrugation.scad>
 include<kallax-keys.scad>
 include<kallax-housing.scad>
 
-PART = "assembly";
+PART = "assembly"; // ["blocks", "corners", "keys", "joint-blocks", "joint-keys", "assembly"]
 
 $fa = 4;
 $fs = 0.25;
@@ -101,6 +111,92 @@ module test_label(txt, size=KD_TEST_LABEL_SIZE)
             text(txt, size=size, halign="center", valign="center");
 }
 
+// joint corner block in the corner frame: the joint pocket open at the bed, the rim
+module test_joint_corner_block(arm=KD_TEST_KEY_ARM, cap=KD_TEST_KEY_CAP, envelope=KD_CORR_ENVELOPE,
+                               key_depth=KD_KEY_DEPTH, key_sag=KD_KEY_SAG, rim_h=KD_RIM_H,
+                               overlap=KD_OVERLAP)
+{
+    post = KD_CORNER_POST;
+    h = key_depth + key_sag + cap;
+    l = arm + overlap;
+    difference()
+    {
+        union()
+        {
+            linear_extrude(height=h)
+                kd_corner_post_2d();
+            translate([post - overlap, 0, 0])
+                kd_corrugated_sheet(l, h, envelope);
+            translate([0, post + arm, 0])
+                rotate(-90)
+                    kd_corrugated_sheet(l, h, envelope);
+            if (rim_h > 0)
+                linear_extrude(height=rim_h)
+                {
+                    squarepp([post + arm, envelope]);
+                    squarepp([envelope, post + arm]);
+                }
+        }
+        translate([0, 0, -1])
+            linear_extrude(height=key_depth + key_sag + 1)
+                kd_corner_pocket_2d();
+    }
+}
+
+// joint divider block in the divider frame: the bolt hole and the nut slot as in the housing
+module test_joint_divider_block(arm=KD_TEST_KEY_ARM, cap=KD_TEST_KEY_CAP,
+                                envelope=KD_CORR_ENVELOPE, divider=KD_DIVIDER_ENVELOPE,
+                                rim_h=KD_RIM_H, overlap=KD_OVERLAP)
+{
+    m = KD_DIVIDER_POST;
+    half = m + arm;
+    nut_h = get_nut_height(3, KD_NUT_STD) + 2*KD_NUT_CLEARANCE;
+    h = KD_NUT_Z + nut_h + 3 + cap;
+    difference()
+    {
+        union()
+        {
+            linear_extrude(height=h)
+                kd_divider_post_2d();
+            translate([-half, 0, 0])
+                kd_corrugated_sheet(2*half, h, envelope);
+            translate([divider/2, envelope - overlap, 0])
+                rotate(90)
+                    kd_corrugated_sheet(half - envelope + overlap, h, divider);
+            if (rim_h > 0)
+                linear_extrude(height=rim_h)
+                {
+                    translate([-half, 0])
+                        squarepp([2*half, envelope]);
+                    translate([-divider/2, 0])
+                        squarepp([divider, half]);
+                }
+        }
+        translate([0, KD_NUT_OFFSET, 0])
+        {
+            translate([0, 0, -1])
+                cylinderpp(d=KD_BOLT_HOLE_D, h=KD_NUT_Z + nut_h + 3);
+            translate([0, 0, KD_NUT_Z])
+                rotate(-90)
+                    nut_hole(3, KD_NUT_STD, align="b", s_off=KD_NUT_OFFSET + 1,
+                             clearance=KD_NUT_CLEARANCE);
+        }
+    }
+}
+
+// a piece of the stop frame over the divider block: the countersink on top as printed
+module test_frame_coupon(arm=KD_TEST_KEY_ARM)
+{
+    half = KD_DIVIDER_POST + arm;
+    difference()
+    {
+        translate([-half, 0, 0])
+            cubepp([2*half, half, KD_FRAME_T], align="xyz");
+        translate([0, KD_NUT_OFFSET, KD_FRAME_T])
+            bolt_hole(KD_BOLT, KD_BOLT_STD, align="t", sh_off=1);
+    }
+}
+
 kd_key_report();
 
 dx = 2*(KD_CORNER_POST + KD_TEST_KEY_ARM) + 2*KD_TEST_SPACING;
@@ -110,6 +206,29 @@ if (PART == "blocks")
     test_corner_blocks(KD_TEST_SPACING);
     translate([dx, 0, 0])
         test_divider_blocks(KD_TEST_SPACING);
+}
+else if (PART == "corners")
+    test_corner_blocks(KD_TEST_SPACING);
+else if (PART == "joint-blocks")
+{
+    for (q = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]])
+        translate([q[0]*KD_TEST_SPACING/2, q[1]*KD_TEST_SPACING/2, 0])
+            rotate(q[2])
+                test_joint_corner_block();
+    translate([dx, 0, 0])
+    {
+        test_joint_divider_block();
+        translate([0, -KD_TEST_SPACING, 0])
+            rotate(180)
+                test_frame_coupon();
+    }
+}
+else if (PART == "joint-keys")
+{
+    step = 2*KD_KEY_OFFSET + KD_KEY_GAP + KD_KEY_BLOB_D + KD_TEST_SPACING;
+    kd_joint_key("X");
+    translate([step, 0, 0]) kd_joint_key("V");
+    translate([2*step, 0, 0]) kd_joint_key("P");
 }
 else if (PART == "keys")
 {

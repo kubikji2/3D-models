@@ -11,11 +11,11 @@ export_part() {   # file part output
     "$OPENSCAD" -D "PART=\"$2\"" -o "stl/$3" "$1"
 }
 
-export_part housing.scad    half      housing-half.stl
-export_part housing.scad    frame     stop-frame.stl
-export_part housing.scad    keys      keys-cube.stl
-export_part test-keys.scad  blocks    key-blocks.stl
-export_part test-keys.scad  keys      keys-test.stl
-export_part test-cells.scad straight  cell-tilt-0.stl
-export_part test-cells.scad tilted    cell-tilted.stl
-export_part test-cells.scad crosswise cell-tilt-90.stl
+export_part housing.scad    half         housing-half.stl
+export_part housing.scad    frame        stop-frame.stl
+export_part housing.scad    keys         keys-outer-cube.stl
+export_part housing.scad    joint-keys   keys-joint-cube.stl
+export_part test-keys.scad  blocks       key-blocks.stl
+export_part test-keys.scad  keys         keys-test.stl
+export_part test-keys.scad  joint-blocks key-joint-blocks.stl
+export_part test-keys.scad  joint-keys   keys-joint-test.stl

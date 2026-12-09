@@ -13,7 +13,7 @@ include<kallax-corrugation.scad>
 include<kallax-keys.scad>
 include<kallax-housing.scad>
 
-PART = "all";
+PART = "all"; // ["straight", "tilted", "crosswise", "all"]
 
 $fa = 4;
 $fs = 0.25;

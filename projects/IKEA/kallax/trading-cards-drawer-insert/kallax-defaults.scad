@@ -36,32 +36,36 @@ KD_DIVIDER_ENVELOPE = 3;        // thickness of the wall between the two drawers
 // ===== posts (fixed geometry: never changed by the key fit) =======================================
 KD_CORNER_POST      = 7.7;      // square post in each outer corner of a housing
 KD_CORNER_CHAMFER   = 2.25;     // leg of the chamfer on its inner corner
-KD_DIVIDER_POST     = 9.3;      // the divider post is the triangle |x| + y <= this on the outer face
+KD_DIVIDER_POST     = 11.5;     // the divider post is the triangle |x| + y <= this on the outer face
+                                // (room for the M3 nut; stays within the bevel set by the corners)
 
 // ===== keys: the nominal interface (fixed geometry of the pockets) ================================
 KD_KEY_OFFSET       = 3.85;     // blob centres from the outer faces (corner: in x and y, divider: in y)
 KD_KEY_BLOB_D       = 3.4;      // nominal diameter of the round end of a key arm
 KD_KEY_ARM_W        = 2;        // nominal width of a key arm
-KD_KEY_DEPTH        = 8;        // depth of the pocket in the end face of the housing
+KD_KEY_DEPTH        = 8;        // depth of the pocket in the end face of the housing (the key's reach)
 
 // ===== keys: the fit (tune freely, only the pockets and keys change, never the posts) =============
-KD_KEY_CLEARANCE    = 0.20;     // gap per side between key and pocket: half of it is added to the
+KD_KEY_CLEARANCE    = 0.15;     // gap per side between key and pocket: half of it is added to the
                                 // pocket, half taken from the key
-KD_KEY_INTERFERENCE = 0.2;     // crush rib tips over the nominal blob, per side, before the
+KD_KEY_INTERFERENCE = 0.25;     // crush rib tips over the nominal blob, per side, before the
                                 // clearance is taken off: the press fit is interference - clearance
-KD_KEY_CRUSH        = [8, 0.2];// crush ribs on the blobs [count, depth], count 0 for none
+KD_KEY_CRUSH        = [8, 0.25];// crush ribs on the blobs [count, depth], count 0 for none
 KD_KEY_GAP          = 0.2;      // gap between neighbouring housings the keys bridge (as printed)
-KD_KEY_RECESS       = 0.3;      // the key sits this much below the end face
-KD_KEY_LEAD_IN      = 0.6;      // chamfer on the leading (top) end of the key
+KD_KEY_RECESS       = 0.3;      // the key sits this much below the outer end face
+KD_KEY_SAG          = 1;        // the joint pockets (bridged ceilings, on the bed) are deeper than
+                                // the joint keys reach by this z-clearance
+KD_KEY_LEAD_IN      = 0.6;      // chamfer on the leading end(s) of the keys
 KD_KEY_LEAD_STEPS   = 3;        // the chamfer is made of this many steps
 
 // ===== housing half ===============================================================================
-// A half is printed with the joint end on the bed (pin holes, rim, fins) and the outer end on top
-// (key pockets, open upwards, no bridges).
+// A half is printed with the joint end on the bed (joint key pockets, bolts of the stop frame, rim,
+// fins) and the outer end on top (key pockets, open upwards, no bridges; detents).
 KD_RIM_H            = 2;        // solid rim at the joint (bed) end of the walls, 0 for none
 KD_RIM_PERIOD       = 20;       // the rim is cut every this much ...
 KD_RIM_CUT          = 7;        // ... by this much (about half the in-layer wave pitch, so each
                                 // cut leaves a bend of the wave that can give), 0 for a closed rim
+KD_FINS             = true;     // sacrificial fins on the outer corners (off for low-warp materials)
 KD_FIN_LENGTH       = 12;       // sacrificial fin at each outer corner: its foot on the bed
 KD_FIN_HEIGHT       = 48;       // its edge along the corner (1:4)
 KD_FIN_T            = 1.3;      // its thickness
@@ -73,19 +77,30 @@ KD_FIN_TOOTH_IN     = 0.6;      // ... reaching this far into the corner
 KD_FIN_DIVIDERS     = false;    // fins also at both ends of the divider
 KD_DETENT_Z         = 10;       // centre of the detent ridge, from the outer end
 KD_DETENT_H         = 0.8;      // height of the ridge above the floor crests
-KD_DETENT_W         = 20;       // width of the ridge (across the slot, centred)
+KD_DETENT_W         = 12;       // width of the ridge (across the slot)
+KD_DETENT_X         = 23;       // centre of the ridge from the centre of the slot, clear of the
+                                // separator grooves (middle third) and of the bevels in the corners
+KD_DETENT_SIDES     = [-1, 1];  // ridges on both sides of the slot ([1] for one side only)
 KD_DETENT_FLAT      = 1;        // flat top of the ridge (along the depth), ramps are 45 deg
 
-// ===== stop frame and alignment pins ==============================================================
-KD_FRAME_T          = 2;        // stop frame between the two halves of a housing
+// ===== stop frame and its bolts ===================================================================
+KD_FRAME_T          = 2.5;      // stop frame between the two halves (a countersunk M3 head sits flush)
 KD_FRAME_LIP        = 4;        // how far the frame reaches into each slot
-KD_PIN_HOLE_D       = 2;        // hole for a piece of 1.75 mm filament used as an alignment pin
-KD_PIN_DEPTH        = 8;        // depth of the pin holes in the joint end of a half (on the bed)
+KD_FRAMES           = 1;        // stop frames in one housing (1: between the halves; 2: one on each
+                                // half); the halves are shorter by them, so both ends stay flush
+KD_BOLT             = "M3x10";  // bolts of the frame into the divider posts of one half (deez-nuts)
+KD_BOLT_STD         = "DIN7991";// countersunk
+KD_BOLT_HOLE_D      = 3.4;      // hole for the bolt in the half
+KD_NUT_STD          = "DIN934";
+KD_NUT_Z            = 4;        // the nut sits this far from the joint face (the bolt pulls it there)
+KD_NUT_OFFSET       = 4;        // bolt axis from the outer face, on the divider axis; the nut slot
+                                // opens to the outer face
+KD_NUT_CLEARANCE    = 0.15;     // nut slot over the nut (deez-nuts clearance)
 
 // ===== test prints ================================================================================
 KD_TEST_HEIGHT      = 120;      // print height (depth) of the test cells
 KD_TEST_KEY_ARM     = 15;       // length of the wall stubs on the key test blocks
-KD_TEST_KEY_CAP     = 2;        // material above the pocket of the key test blocks
+KD_TEST_KEY_CAP     = 2;        // material beyond the pocket of the key test blocks
 KD_TEST_SPACING     = 10;       // gap between parts laid out for printing
 KD_TEST_KEY_GAPS    = [0, 0.2, 0.4, 0.6];   // joint gaps of the test keys, one set per value
 KD_TEST_LABEL_SIZE  = 4;        // text size on the label tags of the test keys

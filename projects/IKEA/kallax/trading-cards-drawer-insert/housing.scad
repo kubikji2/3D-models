@@ -1,9 +1,10 @@
 // mtg-kallax-drawers: the housing
 //
-// PART: "half"     one half of a housing as printed, with the sacrificial fins (2 per housing)
-//       "frame"    the stop frame (1 per housing)
-//       "keys"     all keys for one cube, both faces
-//       "assembly" preview: both halves (no fins) and the frame, pulled apart by 20 mm
+// PART: "half"       one half of a housing as printed (2 per housing, 12 per cube)
+//       "frame"      the stop frame (KD_FRAMES per housing), countersinks on top
+//       "keys"       the outer keys of one cube (both end faces): X, V, I
+//       "joint-keys" the joint keys of one cube (between the halves): X, V, P
+//       "assembly"   preview: both halves (no fins) and the frame, pulled apart by 20 mm
 //     openscad -D 'PART="half"' -o housing-half.stl housing.scad
 
 include<kallax-defaults.scad>
@@ -11,36 +12,42 @@ include<kallax-corrugation.scad>
 include<kallax-keys.scad>
 include<kallax-housing.scad>
 
-PART = "assembly";
+PART = "assembly"; // ["half", "frame", "keys", "joint-keys", "assembly"]
 
 $fa = 4;
 $fs = 0.25;
 
-// all keys of one cube in rows: X, V, I
-module key_set(counts=kd_key_counts(), spacing=KD_TEST_SPACING)
+// keys in rows, one row per kind; joint = true for the double-length joint keys
+module key_set(kinds, counts, joint=false, spacing=KD_TEST_SPACING)
 {
-    kinds = ["X", "V", "I"];
     step = 2*KD_KEY_OFFSET + KD_KEY_GAP + KD_KEY_BLOB_D + spacing;
-    for (r = [0:2])
+    for (r = [0:len(kinds) - 1])
         if (counts[r] > 0)
             for (i = [0:counts[r] - 1])
                 translate([i*step, -r*step, 0])
-                    kd_key(kinds[r]);
+                {
+                    if (joint)
+                        kd_joint_key(kinds[r]);
+                    else
+                        kd_key(kinds[r]);
+                }
 }
 
 kd_corr_report();
 kd_key_report();
 echo(str("[KD] housing ", kd_housing_size(), ", half depth ", kd_half_depth(),
-         ", slot ", kd_slot_size(), ", keys per cube [X, V, I] ", kd_key_counts(),
-         ", alignment pins per housing ", len(kd_pin_places(1, 1, 0)),
-         " (1.75 mm filament, ", 2*KD_PIN_DEPTH + KD_FRAME_T - 1, " mm long)"));
+         ", slot ", kd_slot_size(), "; per cube: outer keys [X, V, I] ", kd_key_counts(),
+         ", joint keys [X, V, P] ", kd_joint_key_counts(),
+         ", bolts ", KD_BOLT, " ", KD_BOLT_STD, " with ", KD_NUT_STD, " nuts: 2 per housing"));
 
 if (PART == "half")
     kd_housing_half();
 else if (PART == "frame")
     kd_stop_frame();
 else if (PART == "keys")
-    key_set();
+    key_set(["X", "V", "I"], kd_key_counts());
+else if (PART == "joint-keys")
+    key_set(["X", "V", "P"], kd_joint_key_counts(), joint=true);
 else if (PART == "assembly")
     kd_housing_assembly(explode=20);
 else

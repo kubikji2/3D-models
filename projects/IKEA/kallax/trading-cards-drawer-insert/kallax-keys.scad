@@ -9,6 +9,10 @@
 //   X key: 4 blobs on the diagonals, where the corners of four housings meet
 //   V key: 2 blobs, where the corners of two housings meet at the edge of the grid
 //   I key: 2 blobs in a line, where the divider posts of two stacked housings meet
+//   P key: 1 blob, a corner of a single housing (joint keys at the corners of the grid)
+//
+// Outer keys sit in the outer end faces. Joint keys are twice as long: they run from the joint
+// pockets of one half through the stop frame into the other half and join the halves too.
 //
 // The posts and the nominal interface (blob, arm, offset) are fixed geometry. The fit is tuned
 // only by 'clearance' (half added to the pockets, half taken from the keys), 'interference'
@@ -102,21 +106,23 @@ module kd_key_blob_2d(blob_d=KD_KEY_BLOB_D, clearance=KD_KEY_CLEARANCE,
         circlepp(d=blob_d - clearance);
 }
 
-// outline of a key, kind "X", "V" (housings in -y, apex on y = 0) or "I" (along y);
-// the housings are 'gap' apart, each corner (or divider end) gap/2 from the junction
+// outline of a key, kind "X", "V" (housings in -y, apex on y = 0), "I" (along y) or "P" (one
+// housing in +x, +y); the housings are 'gap' apart, each corner (or divider end) gap/2 from the
+// junction
 module kd_key_2d(kind="X", key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w=KD_KEY_ARM_W,
                  clearance=KD_KEY_CLEARANCE, interference=KD_KEY_INTERFERENCE, crush=KD_KEY_CRUSH,
                  gap=KD_KEY_GAP)
 {
-    assert(kind == "X" || kind == "V" || kind == "I",
-           str("[KD_KEY] 'kind' must be \"X\", \"V\" or \"I\", got ", kind));
+    assert(kind == "X" || kind == "V" || kind == "I" || kind == "P",
+           str("[KD_KEY] 'kind' must be \"X\", \"V\", \"I\" or \"P\", got ", kind));
     assert(gap >= 0, str("[KD_KEY] the gap must not be negative, got ", gap));
     c = key_offset;
     g = gap/2;
     w = arm_w - clearance;
     blobs = kind == "X" ? [for (sx = [-1, 1]) for (sy = [-1, 1]) [sx*(c + g), sy*(c + g)]] :
             kind == "V" ? [[-c - g, -c], [c + g, -c]] :
-                          [[0, -c - g], [0, c + g]];
+            kind == "I" ? [[0, -c - g], [0, c + g]] :
+                          [[c, c]];
     for (b = blobs)
         translate(b)
             kd_key_blob_2d(blob_d, clearance, interference, crush);
@@ -139,8 +145,15 @@ module kd_key_2d(kind="X", key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w
             // nothing may stick out of the grid towards the Kallax
             translate([-2*c - g, -2*c]) squarepp([4*c + 2*g, 2*c]);
         }
-    else
+    else if (kind == "I")
         kd_bar_2d([0, -c - g], [0, c + g], w);
+    else
+        // the arm from the corner, nothing outside the housing
+        intersection()
+        {
+            kd_bar_2d([0, 0], [c, c], w);
+            squarepp([2*c, 2*c]);
+        }
 }
 
 // the key, lying on its face as printed; the top end goes into the pockets first
@@ -160,6 +173,37 @@ module kd_key(kind="X", depth=KD_KEY_DEPTH, recess=KD_KEY_RECESS, key_offset=KD_
                 linear_extrude(height=lead_in/lead_steps)
                     offset(delta=-i*lead_in/lead_steps)
                         kd_key_2d(kind, key_offset, blob_d, arm_w, clearance, interference, crush, gap);
+}
+
+// the joint key as printed (standing, its outline in the layers): it reaches 'depth' into the joint pockets of both
+// halves and passes the stop frame(s) between them; lead-ins on both ends
+module kd_joint_key(kind="X", depth=KD_KEY_DEPTH, frame_t=KD_FRAME_T, frames=KD_FRAMES,
+                    key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w=KD_KEY_ARM_W,
+                    clearance=KD_KEY_CLEARANCE, interference=KD_KEY_INTERFERENCE,
+                    crush=KD_KEY_CRUSH, gap=KD_KEY_GAP,
+                    lead_in=KD_KEY_LEAD_IN, lead_steps=KD_KEY_LEAD_STEPS)
+{
+    assert(kind != "I", "[KD_JOINT_KEY] the divider ends hold the bolts of the stop frame, no I key there");
+    h = 2*depth + frames*frame_t;
+    assert(h > 2*lead_in, "[KD_JOINT_KEY] the key is too short for its lead-ins");
+    translate([0, 0, lead_in])
+        linear_extrude(height=h - 2*lead_in)
+            kd_key_2d(kind, key_offset, blob_d, arm_w, clearance, interference, crush, gap);
+    if (lead_in > 0)
+        for (i = [1:lead_steps])
+        {
+            dz = lead_in/lead_steps;
+            // bottom: the narrowest step on the bed
+            translate([0, 0, (i - 1)*dz])
+                linear_extrude(height=dz)
+                    offset(delta=-(lead_steps - i + 1)*dz)
+                        kd_key_2d(kind, key_offset, blob_d, arm_w, clearance, interference, crush, gap);
+            // top
+            translate([0, 0, h - lead_in + (i - 1)*dz])
+                linear_extrude(height=dz)
+                    offset(delta=-i*dz)
+                        kd_key_2d(kind, key_offset, blob_d, arm_w, clearance, interference, crush, gap);
+        }
 }
 
 // echo the posts, the walls around the pockets and the fit; warn about thin walls
