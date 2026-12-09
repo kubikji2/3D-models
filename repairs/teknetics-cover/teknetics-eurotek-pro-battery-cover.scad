@@ -8,24 +8,36 @@ function radius_from_chord(c, h) =
 
 
 // outer acr
-outer_arc_length = 60;
+outer_arc_length = 61;//60; [v4-]
 outer_arc_height = 2;
 outer_arc_diameter = radius_from_chord(c=outer_arc_length, h=outer_arc_height);
 outer_arc_shift = 7.5;
 
-height = 33;
+height = 33;//32.5;
 wt = 2.2;
 _eps = 0.1;
 
 hook_off = 3.5;
-hook_t = 2.4;
+hook_t = 2.0;//2.4; [v4-]
 hook_l = 3;
 hook_h = 10;//12;
 
 // short wall
-short_wall_off = 4;
-short_wall_off_d_top = 13; 
-short_wall_off_d_bottom = 18; 
+short_wall_off = 3;//4;
+short_wall_off_d_top = 8;//9;//13; 
+short_wall_off_d_bottom = 12;//18; 
+short_wall_h = 31.5;
+
+// short wall interface
+short_interface_off = 2;//4;
+short_interface_off_d_top = 3.5;//4;//5;//4; 
+short_interface_off_d_bottom = 4.5;//5;//6; 
+short_interface_h = 31;
+
+// not true wt, it is sort of diagonal
+short_wall_wt = 1.5;
+short_wall_taper = short_wall_wt;
+
 
 
 module battery_cover()
@@ -110,7 +122,7 @@ module battery_cover()
     // shorter wall
     hull()
     {
-        // inner wall
+        // long-wall interface
         difference()
         {
             intersection()
@@ -133,8 +145,8 @@ module battery_cover()
             }
         }
 
-        // longer wall
-        translate([0,short_wall_off,0])
+        // short wall
+        translate([0,short_wall_off,(height-short_wall_h)/2])
         difference()
         {
             intersection()
@@ -143,23 +155,79 @@ module battery_cover()
                 {
                     translate([-short_wall_off_d_bottom,0,0])
                         cylinderpp(d=oa_D,h=_eps);
-                    translate([-outer_arc_shift-short_wall_off_d_top,0,height])
+                    translate([-outer_arc_shift-short_wall_off_d_top,0,short_wall_h])
                         cylinderpp(d=oa_D,h=_eps);
                 }
                 translate([0,outer_arc_length/2,0])
-                    cubepp([oa_d,wt,3*height], align="xY");
+                    cubepp([oa_d,short_wall_wt,3*short_wall_h], align="xY");
             }
 
             hull()
             {
                 translate([-short_wall_off_d_bottom,0,0])
                     cylinderpp(d=oa_d,h=_eps);
-                translate([-outer_arc_shift-short_wall_off_d_top,0,height])
+                translate([-outer_arc_shift-short_wall_off_d_top,0,short_wall_h])
                     cylinderpp(d=oa_d,h=_eps);
             }
         }
     }
 
+    // short wall interface
+    hull()
+    {
+        // short wall
+        translate([0,short_wall_off,(height-short_wall_h)/2])
+        difference()
+        {
+            intersection()
+            {
+                hull()
+                {
+                    translate([-short_wall_off_d_bottom,0,0])
+                        cylinderpp(d=oa_D,h=_eps);
+                    translate([-outer_arc_shift-short_wall_off_d_top,0,short_wall_h])
+                        cylinderpp(d=oa_D,h=_eps);
+                }
+                translate([0,outer_arc_length/2,0])
+                    cubepp([oa_d,short_wall_wt,3*short_wall_h], align="xY");
+            }
+
+            hull()
+            {
+                translate([-short_wall_off_d_bottom,0,0])
+                    cylinderpp(d=oa_d,h=_eps);
+                translate([-outer_arc_shift-short_wall_off_d_top,0,short_wall_h])
+                    cylinderpp(d=oa_d,h=_eps);
+            }
+        }
+
+        // interface
+        translate([0,short_wall_off,(height-short_interface_h)/2])
+        difference()
+        {
+            intersection()
+            {
+                hull()
+                {
+                    translate([-short_wall_off_d_bottom-short_interface_off_d_bottom,0,0])
+                        cylinderpp(d=oa_D,h=_eps);
+                    translate([-outer_arc_shift-short_wall_off_d_top-short_interface_off_d_top,0,short_interface_h])
+                        cylinderpp(d=oa_D,h=_eps);
+                }
+                translate([0,short_wall_off+outer_arc_length/2,0])
+                    cubepp([oa_d,wt,3*short_interface_h], align="xY");
+            }
+
+            hull()
+            {
+                translate([-short_wall_off_d_bottom-short_interface_off_d_bottom,0,0])
+                    cylinderpp(d=oa_d,h=_eps);
+                translate([-outer_arc_shift-short_wall_off_d_top-short_interface_off_d_top,0,short_interface_h])
+                    cylinderpp(d=oa_d,h=_eps);
+            }
+        }
+    }
+    
 
 }
 
