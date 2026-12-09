@@ -61,46 +61,51 @@ module battery_cover()
     _hook_h_in_total_h = hook_h/height;
     _ang = asin((outer_arc_length/2)/(oa_d/2));
 
-
-    // add hook interface
-    hull()
-    {
-        // outer shell
-
-        // inner wall
-        difference()
-        {
-            intersection()
-            {
-                hull()
-                {
-                    cylinderpp(d=oa_D,h=_eps);
-                    translate([-outer_arc_shift,0,height])
-                        cylinderpp(d=oa_D,h=_eps);
-                }
-                //rotate([0,0,_ang])
-                translate([0,-outer_arc_length/2,0])
-                    cubepp([oa_d,wt,3*height], align="xy");
-            }
-
-            hull()
-            {
-                cylinderpp(d=oa_d-2*hook_off,h=_eps);
-                translate([-outer_arc_shift,0,height])
-                    cylinderpp(d=oa_d-2*hook_off,h=_eps);
-            }
-        }
-
-    }
-
     // hook
     pts = [ [cos(_ang)*oa_D/2+ _hook_h_in_total_h*outer_arc_shift/2,-hook_h/2],
             [cos(_ang)*oa_D/2+ -_hook_h_in_total_h*outer_arc_shift/2, hook_h/2],
             [cos(_ang)*oa_D/2+ -_hook_h_in_total_h*outer_arc_shift/2-hook_t, hook_h/2],
             [cos(_ang)*oa_D/2+ _hook_h_in_total_h*outer_arc_shift/2-hook_t, -hook_h/2]];
-    translate([-outer_arc_shift/2-hook_off,-outer_arc_length/2+.1,height/2])
-    rotate_extrudepp(sector=[-((hook_l)/(3.14*oa_d))*360, 0])
-        polygon(pts);
+
+    // add hook interface
+    translate([0,0,height/2])
+
+    difference()
+    {
+        union()
+        {
+            // interface
+            intersection()
+            {
+                hull()
+                {
+                    translate([-outer_arc_shift/2+(_hook_h_in_total_h/2)*outer_arc_shift,0,-hook_h/2])
+                        cylinderpp(d=oa_D,h=_eps);
+                    translate([-outer_arc_shift/2-(_hook_h_in_total_h/2)*outer_arc_shift,0,hook_h/2])
+                        cylinderpp(d=oa_D,h=_eps,align="Z");
+                }
+                translate([0,-outer_arc_length/2,0])
+                    cubepp([oa_d,wt,3*height], align="xy");
+            }
+
+            // hook
+            translate([-outer_arc_shift/2-hook_off,-outer_arc_length/2+.1,0])
+                rotate_extrudepp(sector=[-((hook_l)/(3.14*oa_d))*360, 0])
+                    polygon(pts);
+        
+        
+        }
+
+        translate([0,0,-height/2])
+        hull()
+        {
+            cylinderpp(d=oa_d-2*hook_off,h=_eps);
+            translate([-outer_arc_shift,0,height])
+                cylinderpp(d=oa_d-2*hook_off,h=_eps);
+        }
+    }
+
+
     
     // shorter wall
     hull()
