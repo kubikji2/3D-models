@@ -38,6 +38,10 @@ short_interface_h = 31;
 short_wall_wt = 1.5;
 short_wall_taper = short_wall_wt;
 
+// top ridge
+top_ridge_t = 1;
+top_ridge_off = 1;
+top_ridge_dpt = 1.2;
 
 
 module battery_cover()
@@ -65,6 +69,11 @@ module battery_cover()
             translate([-outer_arc_shift,0,height])
                 cylinderpp(d=oa_d,h=_eps);
         }
+
+        // ridge
+        translate([-outer_arc_shift,0,height-top_ridge_off-top_ridge_t])
+            cylinderpp(d=oa_d+2*top_ridge_dpt,h=top_ridge_t);
+
     }
     
 
@@ -227,6 +236,8 @@ module battery_cover()
             }
         }
     }
+
+    //
     
 
 }
