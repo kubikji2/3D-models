@@ -45,6 +45,13 @@ top_ridge_t = 1;
 top_ridge_off = 1;
 top_ridge_dpt = 1.2;
 
+// hooks
+hooks_off = 9.5;
+hooks_h = 2.5;
+hooks_spacing = 6;
+hooks_t = 1.8;
+hooks_l = 2.5;
+hooks_rot = -2.5;
 
 
 module battery_cover()
@@ -246,7 +253,24 @@ module battery_cover()
         }
     }
 
-    //
+    // hooks
+    translate([-short_wall_off_d_bottom-short_interface_off_d_bottom-outer_arc_shift+oa_D/2,0,0])
+        translate([0,short_wall_off,(height-short_interface_h)/2])
+            translate([0,short_wall_off+outer_arc_length/2,0])            
+                rotate([short_interface_skew,hooks_rot,0])
+                    translate([0,0,hooks_off])
+                    {
+                        // bottom hook
+                        cubepp([hooks_t, short_wall_wt+hooks_l, hooks_h], align="xYz");
+                        
+                        //coordinate_frame();
+
+                        // top hook
+                        translate([0,0,hooks_h+hooks_spacing])
+                            cubepp([hooks_t, short_wall_wt+hooks_l, hooks_h], align="xYz");
+
+                    }
+
     
 
 }
