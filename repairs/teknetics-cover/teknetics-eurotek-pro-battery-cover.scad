@@ -34,6 +34,8 @@ short_interface_off_d_top = 3.5;//4;//5;//4;
 short_interface_off_d_bottom = 4.5;//5;//6; 
 short_interface_h = 31;
 
+short_interface_skew = 2;
+
 // not true wt, it is sort of diagonal
 short_wall_wt = 1.5;
 short_wall_taper = short_wall_wt;
@@ -42,6 +44,7 @@ short_wall_taper = short_wall_wt;
 top_ridge_t = 1;
 top_ridge_off = 1;
 top_ridge_dpt = 1.2;
+
 
 
 module battery_cover()
@@ -142,6 +145,7 @@ module battery_cover()
                     translate([-outer_arc_shift,0,height])
                         cylinderpp(d=oa_D,h=_eps);
                 }
+                
                 translate([0,outer_arc_length/2,0])
                     cubepp([oa_d,1,3*height], align="xY");
             }
@@ -167,10 +171,12 @@ module battery_cover()
                     translate([-outer_arc_shift-short_wall_off_d_top,0,short_wall_h])
                         cylinderpp(d=oa_D,h=_eps);
                 }
+                
                 translate([0,outer_arc_length/2,0])
-                    cubepp([oa_d,short_wall_wt,3*short_wall_h], align="xY");
+                    rotate([short_interface_skew,0,0])
+                        cubepp([oa_d,short_wall_wt,3*short_wall_h], align="xY");
             }
-
+            // inner cut
             hull()
             {
                 translate([-short_wall_off_d_bottom,0,0])
@@ -197,8 +203,10 @@ module battery_cover()
                     translate([-outer_arc_shift-short_wall_off_d_top,0,short_wall_h])
                         cylinderpp(d=oa_D,h=_eps);
                 }
+                
                 translate([0,outer_arc_length/2,0])
-                    cubepp([oa_d,short_wall_wt,3*short_wall_h], align="xY");
+                    rotate([short_interface_skew,0,0])
+                        cubepp([oa_d,short_wall_wt,3*short_wall_h], align="xY");
             }
 
             hull()
@@ -224,7 +232,8 @@ module battery_cover()
                         cylinderpp(d=oa_D,h=_eps);
                 }
                 translate([0,short_wall_off+outer_arc_length/2,0])
-                    cubepp([oa_d,wt,3*short_interface_h], align="xY");
+                    rotate([short_interface_skew,0,0])
+                        cubepp([oa_d,short_wall_wt,3*short_interface_h], align="xY");
             }
 
             hull()
