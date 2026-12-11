@@ -2,6 +2,8 @@ include<cuttlery-organizer.scad>
 
 selected_piece = "None"; // ["None", "basic_cuttlery", "long_knives", "teaspoons", "chopstics",  "utils", "knives", "misc_top", "misc_bottom"]
 
+has_interface = false;
+
 $fa=$preview ? 360/32 : 360/128;
 $fs=$preview ? 0.05 : 0.01;
 
@@ -94,11 +96,15 @@ difference()
         if (selected_piece=="None" || selected_piece=="chopstics")
             translate([tea_spoon_width+chop_sticks_length/2,chop_sticks_width/2,0])
             {
+
+                cs_wt = 2.4;
+                cs_height = organizer_height;
+
                 cuttlery_segment(
                     width = chop_sticks_length,
-                    height = organizer_height,
+                    height = cs_height,
                     length = chop_sticks_width,
-                    wall_thickness = wall_thickness, 
+                    wall_thickness = cs_wt, 
                     fastener_d = 3,
                     bolt_standard = "DIN84A",
                     bolt_length = bolt_length,
@@ -109,11 +115,11 @@ difference()
                     clearance=0.15,
                     rounding_diameter=20);
 
-                    cubepp([chop_sticks_length, wall_thickness, organizer_height], align="z");
+                    cubepp([chop_sticks_length, cs_wt, cs_height], align="z");
 
-                    mirrorpp([0,1,0], true)
+                    //mirrorpp([0,1,0], true)
                         translate([0,chop_sticks_width/4,0])
-                            cubepp([chop_sticks_length, wall_thickness, organizer_height], align="z");
+                            cubepp([chop_sticks_length, cs_wt, cs_height], align="z");
 
             }
 
@@ -137,47 +143,50 @@ difference()
 
     }
 
-    // left lower
-    #translate([0, bolt_length, fastener_offset])
-        rotate([0,0,135])
-            liben_fastener_pair();
 
-    // left upper
-    #translate([0, drawer_length-bolt_length, fastener_offset])
-        rotate([0,0,45])
-            liben_fastener_pair();
+    if (has_interface)
+    {
+        // left lower
+        #translate([0, bolt_length, fastener_offset])
+            rotate([0,0,135])
+                liben_fastener_pair();
 
-    // middle lower
-    #translate([tea_spoon_width, bolt_length, fastener_offset])
-        rotate([0,0,135])
-            liben_fastener_pair();
-    
-    // middle upper
-    %#translate([tea_spoon_width, tea_spoon_length-bolt_length, fastener_offset])
-        rotate([0,0,-45])
-            liben_fastener_pair();
+        // left upper
+        #translate([0, drawer_length-bolt_length, fastener_offset])
+            rotate([0,0,45])
+                liben_fastener_pair();
 
-    // right lower
-    #translate([tea_spoon_width+chop_sticks_length, bolt_length, fastener_offset])
-        rotate([0,0,135])
-            liben_fastener_pair();
+        // middle lower
+        #translate([tea_spoon_width, bolt_length, fastener_offset])
+            rotate([0,0,135])
+                liben_fastener_pair();
+        
+        // middle upper
+        %#translate([tea_spoon_width, tea_spoon_length-bolt_length, fastener_offset])
+            rotate([0,0,-45])
+                liben_fastener_pair();
 
-    // right upper
-    #translate([tea_spoon_width+chop_sticks_length, drawer_length-bolt_length, fastener_offset])
-        rotate([0,0,45])
-            liben_fastener_pair();
+        // right lower
+        #translate([tea_spoon_width+chop_sticks_length, bolt_length, fastener_offset])
+            rotate([0,0,135])
+                liben_fastener_pair();
 
-    // middle left
-    #translate([bolt_length, tea_spoon_length, fastener_offset])
-        rotate([0,0,135])
-            liben_fastener_pair();
+        // right upper
+        #translate([tea_spoon_width+chop_sticks_length, drawer_length-bolt_length, fastener_offset])
+            rotate([0,0,45])
+                liben_fastener_pair();
 
-    // middle right
-    #translate([tea_spoon_width+chop_sticks_length-bolt_length, tea_spoon_length, fastener_offset])
-        rotate([0,0,-135])
-            liben_fastener_pair();
+        // middle left
+        #translate([bolt_length, tea_spoon_length, fastener_offset])
+            rotate([0,0,135])
+                liben_fastener_pair();
+
+        // middle right
+        #translate([tea_spoon_width+chop_sticks_length-bolt_length, tea_spoon_length, fastener_offset])
+            rotate([0,0,-135])
+                liben_fastener_pair();
+    }
 }
-
 
 misc_length = 330;
 misc_width = drawer_length/2;

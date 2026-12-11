@@ -41,7 +41,7 @@ module cuttlery_segment(width,
                         nut_standard,
                         fastener_offset,
                         has_left_interface=true,
-                        has_right_interface=true,
+                        has_right_interface=true, 
                         clearance=0.1,
                         rounding_diameter=undef
 )
