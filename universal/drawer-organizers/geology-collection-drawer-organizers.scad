@@ -1,13 +1,13 @@
 use<drawer-organizers.scad>
 
 
-drawer_x = 388;
-drawer_y = 255;
+drawer_x = 255;
+drawer_y = 388;
 drawer_z = 45;
 clearance = 0.2;
 
-x_count = 6;
-y_count = 3;
+x_count = 3;
+y_count = 6;
 
 organizer_size = get_organizer_dimension(
     drawer_size=[drawer_x,drawer_y,drawer_z],
