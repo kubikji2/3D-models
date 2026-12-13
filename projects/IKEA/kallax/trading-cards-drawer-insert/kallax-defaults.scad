@@ -130,7 +130,7 @@ KD_HANDLE_DOVETAIL  = [6, 8, 2];// [mouth, inner width, depth]
 // A tongue is a PETG strip in a dovetail slot above each detent channel, slid in from the back face
 // (the stop frame keeps it in when the drawer is in); its bump hangs into the channel.
 KD_TONGUE_W         = [8, 10];  // dovetail slot [neck at the channel, width at the top]
-KD_TONGUE_T         = 0.8;      // strip thickness (slot height)
+KD_TONGUE_T         = 1.6;      // strip thickness (slot height)
 KD_TONGUE_ROOT      = 30;       // held length from the back face
 KD_TONGUE_FREE      = 30;       // free length in front of it (pocket with flex room above)
 KD_TONGUE_FLEX      = 0.7;      // flex room above the free part
