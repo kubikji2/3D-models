@@ -2,20 +2,23 @@
 
 3D printed drawers for an MTG collection in an IKEA Kallax cube used as a room divider: 6 housings (2 columns × 3 rows) per cube, 2 drawers in each housing, half-deep drawers from both sides, so 24 drawers per cube. The housings are printed standing on their end face (the depth of the Kallax is the print axis z), with walls made of a single corrugated sheet. Nothing is glued or welded: keys and two bolts per housing hold everything, so the design works in any material (ABS and PETG so far; the front halves of a cube in one material, the back halves in another).
 
-Done: the corrugated walls, the keys joining the housings, the housing half and the stop frame. Next: the drawer (with a separate, replaceable detent tongue), the separators and the follower.
+Done: the corrugated walls, the keys joining the housings, the housing half, the stop frame, the drawer with its tongues, handle and separators. Next: the follower.
 
 ## Files
 
-| file                      | content                                                                       |
-|---------------------------|-------------------------------------------------------------------------------|
-| `kallax-defaults.scad`    | default values of all parameters, the only file to tune                       |
-| `kallax-corrugation.scad` | `kd_corrugated_sheet`: the corrugated sheet with any tilt of its ridges       |
-| `kallax-keys.scad`        | posts, key pockets, the outer keys (X / V / I) and the joint keys (X / V / P) |
-| `kallax-housing.scad`     | sizes derived from the Kallax, `kd_tube`, `kd_housing_half`, `kd_stop_frame`  |
-| `housing.scad`            | print file: housing half, stop frame, all keys of a cube, assembly preview    |
-| `test-keys.scad`          | print file: pieces of real housings (both ends), test keys, a frame coupon    |
-| `test-cells.scad`         | print file: one drawer slot at real size, per tilt (done, 45 deg chosen)      |
-| `export-stl.sh`           | exports all parts to `stl/`                                                   |
+| file                      | content                                                                         |
+|---------------------------|---------------------------------------------------------------------------------|
+| `kallax-defaults.scad`    | default values of all parameters, the only file to tune                         |
+| `kallax-corrugation.scad` | `kd_corrugated_sheet`: the corrugated sheet with any tilt of its ridges         |
+| `kallax-keys.scad`        | posts, key pockets, the outer keys (X / V / I) and the joint keys (X / V / P)   |
+| `kallax-drawer.scad`      | the drawer, its tongues, handle and separators                                  |
+| `kallax-housing.scad`     | sizes derived from the Kallax, `kd_tube`, `kd_housing_half`, `kd_stop_frame`    |
+| `test-segment.scad`       | print file: a drawer segment in a short ring of a housing, with the small parts |
+| `drawer.scad`             | print file: drawer, tongues, handle, separators, label flap, assembly preview   |
+| `housing.scad`            | print file: housing half, stop frame, all keys of a cube, assembly preview      |
+| `test-keys.scad`          | print file: pieces of real housings (both ends), test keys, a frame coupon      |
+| `test-cells.scad`         | print file: one drawer slot at real size, per tilt (done, 45 deg chosen)        |
+| `export-stl.sh`           | exports the parts of a set (test or production) to `stl/<set>/`, with logs      |
 
 The libraries expect solidpp at `../../../../lib/solidpp/solidpp.scad` and deez-nuts at `../../../../lib/deez-nuts/deez-nuts.scad` (both with `use<>`; deez-nuts keeps its own solidpp in its own scope). Adjust the paths in `kallax-*.scad` if your deez-nuts lives elsewhere. deez-nuts makes the nut slots and the countersinks of the stop frame bolts.
 
@@ -86,34 +89,34 @@ A key is a flat part: arms with a round blob at each end. Each blob sits in a po
 
 The keys at the outer faces lock the housings against sliding along the depth (the load from pulling the drawers and from the detent): the front keys stop a housing moving in, the back keys stop it moving out. The joint keys hold the halves together by their press fit; the double-sided tape under the bottom row keeps each block of halves in place. The blobs, wider than the arms, also hold the housings together in x and y. The blobs carry crush ribs for a press fit; the outer keys have a stepped lead-in on their top end (push it in first), the joint keys on both ends.
 
-**Fixed geometry and fit are separate.** The posts and the nominal interface (blob, arm, offset) are fixed: they set the drawer clearance and must not move once housings are printed. The fit parameters change only the pockets and the keys:
+**Fixed geometry and fit are separate, and the fit is tuned on the keys only.** The posts and the pockets (blob, channel, offset, depth) are fixed geometry of the housing: they set the drawer clearance, and printed housings must stay valid. When the keys don't fit, only the keys (the smallest parts) are reprinted:
 
-- `KD_KEY_CLEARANCE` is the gap per side between key and pocket: half of it is added to the pocket, half taken from the key. A larger clearance makes the pocket walls a little thinner (2.08 mm at 0.15, 1.9 mm at 0.5), never the posts bigger.
-- `KD_KEY_INTERFERENCE` puts the crush rib tips over the nominal blob before the clearance is taken off; the ribs press into the pocket by interference − clearance per side (0.1 with the defaults). So raising the clearance loosens every surface of the key by the same amount.
-- `KD_KEY_GAP` is the gap between neighbouring housings the keys bridge: each blob moves gap/2 further from the junction, and the V key gets a bridge across the gap. It only changes the keys.
+- `KD_KEY_CLEARANCE` is taken off every surface of a key, per side: blob `KD_KEY_BLOB_D − 2 × clearance`, arm `KD_KEY_ARM_W − 2 × clearance`. The pockets are a little larger than before (3.6 / 2.2) to leave material to remove; the default keys come out at 3.3 / 1.9.
+- `KD_KEY_INTERFERENCE` puts the crush rib tips over the key blob; the ribs press into the pocket by interference − clearance per side (0.1 with the defaults). Raising the clearance loosens every surface of the key by the same amount.
+- `KD_KEY_GAP` is the gap between neighbouring housings the keys bridge: each blob moves gap/2 further from the junction, and the V key gets a bridge across the gap.
 
 The gap the housings are designed with is a separate, fixed parameter, `KD_GRID_GAP` (0.2): the housings are smaller by it, so the grid still fills the 335 × 335 opening. Keep the two equal unless the printed housings turn out to meet differently; then change only `KD_KEY_GAP`.
 
-| parameter             | default   | kind  | meaning                                                           |
-|-----------------------|-----------|-------|-------------------------------------------------------------------|
-| `KD_CORNER_POST`      | 7.7       | fixed | square post in each outer corner                                  |
-| `KD_CORNER_CHAMFER`   | 2.25      | fixed | leg of the chamfer on its inner corner                            |
-| `KD_DIVIDER_POST`     | 11.5      | fixed | divider post: the triangle abs(x) + y ≤ 11.5 on the outer face    |
-| `KD_KEY_OFFSET`       | 3.85      | fixed | blob centres from the outer faces                                 |
-| `KD_KEY_BLOB_D`       | 3.4       | fixed | nominal blob diameter                                             |
-| `KD_KEY_ARM_W`        | 2         | fixed | nominal arm width                                                 |
-| `KD_KEY_DEPTH`        | 8         | fixed | pocket depth                                                      |
-| `KD_GRID_GAP`         | 0.2       | fixed | gap the housings are sized for                                    |
-| `KD_KEY_CLEARANCE`    | 0.15      | fit   | gap per side, half to the pocket, half from the key               |
-| `KD_KEY_INTERFERENCE` | 0.25      | fit   | rib tips over the nominal blob (press = interference − clearance) |
-| `KD_KEY_CRUSH`        | [8, 0.25] | fit   | crush ribs on a blob [count, depth]                               |
-| `KD_KEY_GAP`          | 0.2       | fit   | gap between housings the keys bridge                              |
-| `KD_KEY_RECESS`       | 0.3       | fit   | outer key below the end face                                      |
-| `KD_KEY_SAG`          | 1         | fit   | joint pockets deeper than the joint keys reach (z-clearance)      |
+| parameter             | default   | kind  | meaning                                                        |
+|-----------------------|-----------|-------|----------------------------------------------------------------|
+| `KD_CORNER_POST`      | 7.7       | fixed | square post in each outer corner                               |
+| `KD_CORNER_CHAMFER`   | 2.25      | fixed | leg of the chamfer on its inner corner                         |
+| `KD_DIVIDER_POST`     | 11.5      | fixed | divider post: the triangle abs(x) + y ≤ 11.5 on the outer face |
+| `KD_KEY_OFFSET`       | 3.85      | fixed | blob centres from the outer faces                              |
+| `KD_KEY_BLOB_D`       | 3.6       | fixed | pocket blob diameter                                           |
+| `KD_KEY_ARM_W`        | 2.2       | fixed | pocket channel width                                           |
+| `KD_KEY_DEPTH`        | 8         | fixed | pocket depth (the keys reach)                                  |
+| `KD_KEY_SAG`          | 1         | fixed | joint pockets deeper than the joint keys reach (z-clearance)   |
+| `KD_GRID_GAP`         | 0.2       | fixed | gap the housings are sized for                                 |
+| `KD_KEY_CLEARANCE`    | 0.15      | fit   | taken off every key surface, per side                          |
+| `KD_KEY_INTERFERENCE` | 0.25      | fit   | rib tips over the key blob (press = interference − clearance)  |
+| `KD_KEY_CRUSH`        | [8, 0.25] | fit   | crush ribs on a blob [count, depth]                            |
+| `KD_KEY_GAP`          | 0.2       | fit   | gap between housings the keys bridge                           |
+| `KD_KEY_RECESS`       | 0.3       | fit   | outer key below the end face                                   |
 
-`kd_key_report()` echoes the walls around the pockets and warns when one is thinner than 3 lines. The posts fill the slot corners up to a 45 deg bevel of 7.15 (`kd_slot_bevel()`), whatever the fit.
+`kd_key_report()` echoes the key sizes and the walls around the pockets, and warns when a key arm gets thinner than 2 lines or a pocket wall thinner than 3. The posts fill the slot corners up to a 45 deg bevel of 7.15 (`kd_slot_bevel()`), whatever the fit.
 
-Where a channel leaves the corner, the two wedges between the channel and the outer faces are thin (0.6 mm at 2 mm from the corner, 1.3 mm at 3 mm); the slicer may drop their tips, which only widens the mouth of the pocket. The walls around the blobs are at least 2.08 mm with the default clearance.
+Where a channel leaves the corner, the two wedges between the channel and the outer faces are thin (0.6 mm at 2 mm from the corner, 1.3 mm at 3 mm); the slicer may drop their tips, which only widens the mouth of the pocket. The walls around the blobs are at least 2.05 mm.
 
 **The drawer** needs a 45 deg bevel on its four long edges: about 6.9 mm leg on the outside with 0.5 mm clearance. With 2 mm drawer walls the inside bevel is 5.7 mm; the rounded corners of a 63 or 66 mm card clear it, a double-sleeved 67 mm card rests on it about 0.3 mm above the floor.
 
@@ -139,22 +142,66 @@ Assembly of a housing: nuts into the divider posts of one half, the frame bolted
 
 `KD_FRAMES = 2` makes room for a frame on each half (each half then stands on its own, e.g. for drawers from one side only); the halves get shorter, so the ends stay flush.
 
+## Drawer
+
+`kd_drawer()` is fixed geometry derived from the slot; the small parts carry the fits (`KD_TONGUE_CLEARANCE`, `KD_HANDLE_CLEARANCE`, `KD_SEP_CLEARANCE`), so tuning never reprints a drawer. Drawer frame: x across (0 in the middle of the slot), y from the front face to the back, z up from the floor crests of the housing. Printed upright, floor on the bed.
+
+| item              | size with the defaults                                                                                                                                                 |
+|-------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| outside           | 78.2 × 190.75 × 104.03 (slot minus `KD_DRAWER_CLEARANCE` per side and `KD_DRAWER_TOP_GAP`; front 0.5 inside the outer face)                                            |
+| bevels            | 7.07 at the bottom, 5.57 at the top: 0.3 (`KD_DRAWER_BEVEL_GAP`) from the posts                                                                                        |
+| inside            | 74.2 wide, 96.0 high above the floor; square inside corners                                                                                                            |
+| cards             | the floor (8 mm) is high enough that the inside corners are square: cards and sleeves stand flat even against a side wall; sized for `KD_CARD` = 66.5 × 91.5 (sleeved) |
+| side walls        | up to 72.0 (2/3 of the inside height): the top third open to grab the cards                                                                                            |
+| floor             | 8: square inside corners, the detent channel (1.1), the tongue (0.8) and its flex room (0.7); it prints with sparse infill                                             |
+| separator grooves | every 5 mm (35 places), 1.8 wide: 0.8 deep in the side walls from 40.0 up (middle third, open at the top), 1 deep in the floor over a third of the width               |
+| front panel       | 4.2: a 1.2 skin with a U-shaped window, a 1 mm label pocket open at the top, a 2 mm wall                                                                               |
+| label             | a card 63 × 88 or a paper (pocket 64 × 89.5); a sleeved card would cut through the top bevels                                                                          |
+| handle band       | 10 mm at the bottom of the front panel, two dovetail slots open at the bottom                                                                                          |
+| weight            | about 150–160 g of ABS with the floor in sparse infill, about 3.8 kg for the 24 drawers of a cube                                                                      |
+
+**Detent.** Two channels under the floor (13 × 1.1, at ±23 like the ridges of the housing) run the full length. Above each, a dovetail slot opens to the back face: a PETG **tongue** (a 0.8 mm strip, 59 mm long) slides in from there, held over its back 30 mm, free over the front 30 mm with 0.7 mm of room to flex. Its bump (0.9 high, 45 deg ramps) sits 55 mm from the back face and hangs 0.6 mm below the top of the ridge; it clicks over it when the drawer is 126 mm (66 %) out, and a firmer pull takes the drawer out. In the housing, the lip of the stop frame covers the slots, so the tongues cannot slide out; out of the housing they hold by their fit. They print flat and are quick to replace.
+
+**Handle.** A plate in front of the band with a lip to hook the fingers, a back plate against the front panel and two dovetails that slide up into the slots from below; printed as used.
+
+**Separators.** Only slightly larger than the largest card (`KD_CARD` + `KD_SEP_MARGIN` per side: 68.5 wide), so they do not follow the inside of the drawer; 1.5 thick (the 1.8 groove minus `KD_SEP_CLEARANCE` per side), printed flat. Tabs in the middle third reach into the wall grooves, a foot into the floor groove; the body ends just under the card tops (99.4).
+
+- **Hinged** (`PART="separator"`): two knuckles on the top edge. The **label flap** (`PART="label"`, 60 × 20 × 1.2) hangs between them on a pin of 1.75 mm filament (60 mm long, 2 mm teardrop holes) and lies flat on the cards behind the separator, 0.3 above them; flip it up to browse the cards. The hinge axis is at 101.8, the knuckles end at 103.8, under the top of the drawer (104.0). The knuckles sit on the bed when printed, so both parts print flat without supports and lie in one plane when assembled.
+- **Plain** (`PART="plain"`): the same body without the knuckles.
+
+Before the drawers, print `test-segment.scad`: the `housing-ring` (the outer 40 mm of a housing half, about 55 g) and the `drawer-segment` (the front panel and 70 mm of a drawer, about 60 g), plus the tongues, the handle and a separator. The segment slides through a slot of the ring; push it in until its front is 0.5 inside the outer face, then pull: the bumps click over the ridges about 5.5 mm out. The file lists what else to check.
+
 ## Printing
 
-| export                 | file             | PART           | count per cube | material           |
-|------------------------|------------------|----------------|----------------|--------------------|
-| `housing-half.stl`     | `housing.scad`   | `half`         | 12             | ~250 g each in ABS |
-| `stop-frame.stl`       | `housing.scad`   | `frame`        | 6              | ~12 g each         |
-| `keys-outer-cube.stl`  | `housing.scad`   | `keys`         | 1 plate (24)   | small              |
-| `keys-joint-cube.stl`  | `housing.scad`   | `joint-keys`   | 1 plate (12)   | small              |
-| `key-blocks.stl`       | `test-keys.scad` | `blocks`       | test           | small              |
-| `keys-test.stl`        | `test-keys.scad` | `keys`         | test           | small              |
-| `key-joint-blocks.stl` | `test-keys.scad` | `joint-blocks` | test           | small              |
-| `keys-joint-test.stl`  | `test-keys.scad` | `joint-keys`   | test           | small              |
+`./export-stl.sh [set ...]` exports one STL per part into `stl/<set>/`, and next to each STL the OpenSCAD log: its `[KD]` lines record the sizes and parameters the part was made with, so every experiment stays documented. Warnings and errors are repeated on the console. Without a set it exports all of them; `OPENSCAD=/path/to/openscad` picks another binary.
+
+| set            | file                | parts (`stl/<set>/<name>.stl`)                                                                             |
+|----------------|---------------------|------------------------------------------------------------------------------------------------------------|
+| `test-cells`   | `test-cells.scad`   | `cell-tilt-0`, `cell-tilted`, `cell-tilt-90` (done, 45 deg chosen)                                         |
+| `test-keys`    | `test-keys.scad`    | `outer-blocks`, `outer-corners`, `outer-keys-per-gap`, `joint-blocks`, `joint-keys`                        |
+| `test-segment` | `test-segment.scad` | `housing-ring`, `drawer-segment`, `tongues`, `handle`, `separator-hinged`, `separator-plain`, `label-flap` |
+| `housing`      | `housing.scad`      | `housing-half`, `stop-frame`, `keys-outer-cube`, `keys-joint-cube`                                         |
+| `drawer`       | `drawer.scad`       | `drawer`, `tongues`, `handle`, `separator-hinged`, `separator-plain`, `label-flap`                         |
+
+Per cube:
+
+| part                     | count                                                 | material                            |
+|--------------------------|-------------------------------------------------------|-------------------------------------|
+| `housing-half`           | 12                                                    | ~250 g each in ABS                  |
+| `stop-frame`             | 6                                                     | ~12 g each                          |
+| `keys-outer-cube`        | 1 plate (24 keys)                                     | small                               |
+| `keys-joint-cube`        | 1 plate (12 keys)                                     | small                               |
+| `drawer`                 | 24                                                    | ~150–160 g each in ABS              |
+| `tongues`                | 24 plates of 2                                        | PETG (PLA is too stiff and brittle) |
+| `handle`                 | 24                                                    | small                               |
+| `separator-hinged/plain` | as needed                                             | ~10 g each, PETG                    |
+| `label-flap`             | one per hinged separator, pin: 60 mm of 1.75 filament | small                               |
 
 Hardware per cube: 12 bolts M3x10 DIN7991 (countersunk), 12 nuts M3 DIN934, double-sided tape under the bottom row of each block of halves (only there: the model uses the whole 1 mm of side clearance).
 
-`./export-stl.sh` exports them all; `PART="assembly"` (`"all"` in `test-cells.scad`) is a preview. One cube takes about 3.1 kg of ABS (or about 3.7 kg of PETG, which is denser) for the housings, frames and keys.
+`PART="assembly"` (`"all"` in `test-cells.scad`) is a preview in each print file. One cube takes about 3.1 kg of ABS (or about 3.7 kg of PETG, which is denser) for the housings, frames and keys.
+
+**Where the fits are.** Every fit sits on the smaller, cheaper part; the bigger one stays fixed. Keys: `KD_KEY_CLEARANCE`, `KD_KEY_INTERFERENCE`, `KD_KEY_GAP` (pockets fixed). Separators: `KD_SEP_CLEARANCE` (grooves fixed). Tongues: `KD_TONGUE_CLEARANCE` (slots fixed). Handle: `KD_HANDLE_CLEARANCE` (slots fixed). Drawer in the slot: `KD_DRAWER_CLEARANCE`, `KD_DRAWER_TOP_GAP`, `KD_DRAWER_BEVEL_GAP` (the housing fixed). Fits found in a test material (e.g. PLA) are a first approximation: ABS shrinks more, so recheck in the final material.
 
 Print the key test first, before the housings:
 

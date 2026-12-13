@@ -39,22 +39,21 @@ KD_CORNER_CHAMFER   = 2.25;     // leg of the chamfer on its inner corner
 KD_DIVIDER_POST     = 11.5;     // the divider post is the triangle |x| + y <= this on the outer face
                                 // (room for the M3 nut; stays within the bevel set by the corners)
 
-// ===== keys: the nominal interface (fixed geometry of the pockets) ================================
+// ===== keys: the pockets (fixed geometry of the housing) ===========================================
 KD_KEY_OFFSET       = 3.85;     // blob centres from the outer faces (corner: in x and y, divider: in y)
-KD_KEY_BLOB_D       = 3.4;      // nominal diameter of the round end of a key arm
-KD_KEY_ARM_W        = 2;        // nominal width of a key arm
+KD_KEY_BLOB_D       = 3.6;      // diameter of a pocket blob
+KD_KEY_ARM_W        = 2.2;      // width of a pocket channel
 KD_KEY_DEPTH        = 8;        // depth of the pocket in the end face of the housing (the key's reach)
+KD_KEY_SAG          = 1;        // the joint pockets (bridged ceilings, on the bed) are deeper than
+                                // the joint keys reach by this z-clearance
 
-// ===== keys: the fit (tune freely, only the pockets and keys change, never the posts) =============
-KD_KEY_CLEARANCE    = 0.15;     // gap per side between key and pocket: half of it is added to the
-                                // pocket, half taken from the key
-KD_KEY_INTERFERENCE = 0.25;     // crush rib tips over the nominal blob, per side, before the
-                                // clearance is taken off: the press fit is interference - clearance
+// ===== keys: the fit (tuned on the keys only; printed housings stay valid) ========================
+KD_KEY_CLEARANCE    = 0.15;     // taken off every surface of a key, per side
+KD_KEY_INTERFERENCE = 0.25;     // crush rib tips over the key blob, per side: the ribs press into
+                                // the pocket by interference - clearance
 KD_KEY_CRUSH        = [8, 0.25];// crush ribs on the blobs [count, depth], count 0 for none
 KD_KEY_GAP          = 0.2;      // gap between neighbouring housings the keys bridge (as printed)
 KD_KEY_RECESS       = 0.3;      // the key sits this much below the outer end face
-KD_KEY_SAG          = 1;        // the joint pockets (bridged ceilings, on the bed) are deeper than
-                                // the joint keys reach by this z-clearance
 KD_KEY_LEAD_IN      = 0.6;      // chamfer on the leading end(s) of the keys
 KD_KEY_LEAD_STEPS   = 3;        // the chamfer is made of this many steps
 
@@ -97,10 +96,68 @@ KD_NUT_OFFSET       = 4;        // bolt axis from the outer face, on the divider
                                 // opens to the outer face
 KD_NUT_CLEARANCE    = 0.15;     // nut slot over the nut (deez-nuts clearance)
 
+// ===== drawer: body (fixed geometry; the small parts below carry the fits) ========================
+// Drawer frame: x across (0 in the middle of the slot), y from the front face (0) to the back,
+// z up from the bottom (0 = the floor crests of the housing). Printed upright, floor on the bed.
+KD_DRAWER_CLEARANCE = 0.5;      // the drawer is narrower than the slot by this, per side
+KD_DRAWER_TOP_GAP   = 1.5;      // and lower than the slot by this (it rests on the floor crests)
+KD_DRAWER_BEVEL_GAP = 0.3;      // gap between its bevels and the posts in the slot corners
+KD_DRAWER_RECESS    = 0.5;      // the front sits this much inside the outer face of the housing
+KD_DRAWER_WALL      = 2;        // side walls and back panel
+KD_DRAWER_FLOOR     = 8;        // floor: high enough for square inside corners (no inner bevel), so
+                                // cards and sleeves against a side wall stand flat; holds the detent
+                                // channel, the tongue and its flex room (prints with sparse infill)
+KD_DRAWER_WALL_H    = 2/3;      // side walls up to this part of the inside height (the top is open)
+KD_DETENT_CHANNEL   = [13, 1.1];// channel under the floor over each detent ridge [width, depth]
+
+// ===== drawer: separator grooves (fixed) ==========================================================
+KD_SEP_PITCH        = 5;        // grooves every this much along the drawer
+KD_SEP_SLOT         = 1.8;      // width of a groove
+KD_SEP_WALL_GROOVE  = 0.8;      // depth into the side walls (in the middle third of the inside height)
+KD_SEP_FLOOR_GROOVE = [1/3, 1]; // floor grooves [part of the inside width, centred; depth]
+KD_SEP_END_GAP      = 5;        // first and last groove from the front and back panels
+
+// ===== drawer: front panel, label, handle slots (fixed) ===========================================
+KD_HANDLE_BAND      = 10;       // band at the bottom of the front panel for the handle
+KD_LABEL_SIZE       = [64, 89.5];   // pocket for the label: a card 63 x 88 or a paper
+KD_LABEL_T          = 1;        // pocket thickness
+KD_LABEL_SKIN       = 1.2;      // front skin over the label
+KD_LABEL_BORDER     = 3;        // skin over the label edges (sides and bottom; open at the top)
+KD_HANDLE_SLOTS     = [-15, 15];// x of the dovetail slots in the band, open at the bottom
+KD_HANDLE_DOVETAIL  = [6, 8, 2];// [mouth, inner width, depth]
+
+// ===== drawer: tongue pockets (fixed) =============================================================
+// A tongue is a PETG strip in a dovetail slot above each detent channel, slid in from the back face
+// (the stop frame keeps it in when the drawer is in); its bump hangs into the channel.
+KD_TONGUE_W         = [8, 10];  // dovetail slot [neck at the channel, width at the top]
+KD_TONGUE_T         = 0.8;      // strip thickness (slot height)
+KD_TONGUE_ROOT      = 30;       // held length from the back face
+KD_TONGUE_FREE      = 30;       // free length in front of it (pocket with flex room above)
+KD_TONGUE_FLEX      = 0.7;      // flex room above the free part
+KD_TONGUE_BUMP_Y    = 55;       // bump centre from the back face: the click at about 2/3 out
+KD_TONGUE_BUMP      = [0.9, 1]; // bump [below the strip, flat], 45 deg ramps
+
+// ===== drawer: fits of the small parts (tune these; reprint only the small part) ==================
+KD_TONGUE_CLEARANCE = 0.1;      // per side
+KD_HANDLE_CLEARANCE = 0.1;      // per side
+KD_SEP_CLEARANCE    = 0.15;     // per side: separator thickness = KD_SEP_SLOT - 2 x this
+
+// ===== drawer: handle, separators and their labels ================================================
+KD_HANDLE_SIZE      = [50, 14, 3, 4];   // [width, reach out, plate thickness, lip height]
+KD_CARD             = [66.5, 91.5]; // largest card the drawer takes [width, height] (sleeved)
+KD_SEP_MARGIN       = 1;        // separator body wider than the card, per side
+KD_SEP_LABEL_GAP    = 0.3;      // the label flap lies this much above the card tops
+KD_SEP_HINGE        = [2, 4, 0.4];  // hinge [pin hole (1.75 filament), knuckle diameter, gap]
+KD_LABEL_FLAP       = [60, 20, 1.2];// label flap [width, length from the hinge, thickness]
+
 // ===== test prints ================================================================================
 KD_TEST_HEIGHT      = 120;      // print height (depth) of the test cells
 KD_TEST_KEY_ARM     = 15;       // length of the wall stubs on the key test blocks
 KD_TEST_KEY_CAP     = 2;        // material beyond the pocket of the key test blocks
 KD_TEST_SPACING     = 10;       // gap between parts laid out for printing
+KD_TEST_DRAWER_L    = 70;       // length of the drawer test segment (front panel and grooves; the
+                                // tongue slots and bumps sit as on a full drawer, from its back face)
+KD_TEST_RING_D      = 40;       // depth of the housing test ring: the outer end of a half, with the
+                                // detent ridges (a half printed short: joint end on the bed, no fins)
 KD_TEST_KEY_GAPS    = [0, 0.2, 0.4, 0.6];   // joint gaps of the test keys, one set per value
 KD_TEST_LABEL_SIZE  = 4;        // text size on the label tags of the test keys

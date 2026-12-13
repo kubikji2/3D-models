@@ -14,10 +14,10 @@
 // Outer keys sit in the outer end faces. Joint keys are twice as long: they run from the joint
 // pockets of one half through the stop frame into the other half and join the halves too.
 //
-// The posts and the nominal interface (blob, arm, offset) are fixed geometry. The fit is tuned
-// only by 'clearance' (half added to the pockets, half taken from the keys), 'interference'
-// (the crush ribs) and 'gap' (the keys bridge the gap between the housings): tuning them never
-// moves a post, so the clearance of the drawers in the slots stays as designed.
+// The posts and the pockets (blob, channel, offset) are fixed geometry of the housing. The fit is
+// tuned on the keys only, the smallest parts: 'clearance' (taken off every key surface),
+// 'interference' (the crush ribs) and 'gap' (the keys bridge the gap between the housings).
+// Tuning never changes a housing: printed housings stay valid, only the keys are reprinted.
 //
 // Corner frame: the outer corner of the housing at the origin, the housing in +x, +y.
 // Divider frame: the end of the divider on the outer face at the origin, the housing in +y.
@@ -27,8 +27,8 @@ use<../../../../lib/solidpp/solidpp.scad>
 
 // ----- derived sizes ----------------------------------------------------------------------------
 
-// radius of a pocket blob: nominal plus half the clearance
-function kd_pocket_r(blob_d=KD_KEY_BLOB_D, clearance=KD_KEY_CLEARANCE) = blob_d/2 + clearance/2;
+// radius of a pocket blob (fixed geometry)
+function kd_pocket_r(blob_d=KD_KEY_BLOB_D) = blob_d/2;
 
 // the inner chamfer of the corner post is the line x + y = reach
 function kd_corner_reach(post=KD_CORNER_POST, post_chamfer=KD_CORNER_CHAMFER) = 2*post - post_chamfer;
@@ -43,8 +43,8 @@ function kd_slot_bevel(envelope=KD_CORR_ENVELOPE, divider=KD_DIVIDER_ENVELOPE,
 // walls around the pockets [corner face, corner side, corner diagonal, divider face, divider diagonal]
 function kd_pocket_walls(post=KD_CORNER_POST, post_chamfer=KD_CORNER_CHAMFER,
                          divider_post=KD_DIVIDER_POST, key_offset=KD_KEY_OFFSET,
-                         blob_d=KD_KEY_BLOB_D, clearance=KD_KEY_CLEARANCE) =
-    let(r = kd_pocket_r(blob_d, clearance))
+                         blob_d=KD_KEY_BLOB_D) =
+    let(r = kd_pocket_r(blob_d))
     [key_offset - r,
      post - key_offset - r,
      (kd_corner_reach(post, post_chamfer) - 2*key_offset)/sqrt(2) - r,
@@ -75,35 +75,33 @@ module kd_divider_post_2d(divider_post=KD_DIVIDER_POST)
     polygon([[-divider_post, 0], [divider_post, 0], [0, divider_post]]);
 
 // blob on the diagonal, the channel to it from the corner
-module kd_corner_pocket_2d(key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w=KD_KEY_ARM_W,
-                           clearance=KD_KEY_CLEARANCE)
+module kd_corner_pocket_2d(key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w=KD_KEY_ARM_W)
 {
     translate([key_offset, key_offset])
-        circlepp(d=2*kd_pocket_r(blob_d, clearance));
-    kd_bar_2d([-1, -1], [key_offset, key_offset], arm_w + clearance);
+        circlepp(d=blob_d);
+    kd_bar_2d([-1, -1], [key_offset, key_offset], arm_w);
 }
 
 // blob on the divider axis, the channel to it from the outer face
-module kd_divider_pocket_2d(key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w=KD_KEY_ARM_W,
-                            clearance=KD_KEY_CLEARANCE)
+module kd_divider_pocket_2d(key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w=KD_KEY_ARM_W)
 {
     translate([0, key_offset])
-        circlepp(d=2*kd_pocket_r(blob_d, clearance));
-    kd_bar_2d([0, -1], [0, key_offset], arm_w + clearance);
+        circlepp(d=blob_d);
+    kd_bar_2d([0, -1], [0, key_offset], arm_w);
 }
 
 // ----- keys (junction frame) --------------------------------------------------------------------
 
-// one blob: nominal less half the clearance; with crush ribs their tips are 'interference' over
-// that, so the ribs press into the pocket by interference - clearance per side
+// one blob: the pocket less the clearance per side; with crush ribs their tips are 'interference'
+// over that, so the ribs press into the pocket by interference - clearance per side
 module kd_key_blob_2d(blob_d=KD_KEY_BLOB_D, clearance=KD_KEY_CLEARANCE,
                       interference=KD_KEY_INTERFERENCE, crush=KD_KEY_CRUSH)
 {
     if (crush[0] >= 2)
-        circlepp(d=blob_d - clearance + 2*interference,
+        circlepp(d=blob_d - 2*clearance + 2*interference,
                  cross_section=serration(crush[0], crush[1]));
     else
-        circlepp(d=blob_d - clearance);
+        circlepp(d=blob_d - 2*clearance);
 }
 
 // outline of a key, kind "X", "V" (housings in -y, apex on y = 0), "I" (along y) or "P" (one
@@ -118,7 +116,7 @@ module kd_key_2d(kind="X", key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w
     assert(gap >= 0, str("[KD_KEY] the gap must not be negative, got ", gap));
     c = key_offset;
     g = gap/2;
-    w = arm_w - clearance;
+    w = arm_w - 2*clearance;
     blobs = kind == "X" ? [for (sx = [-1, 1]) for (sy = [-1, 1]) [sx*(c + g), sy*(c + g)]] :
             kind == "V" ? [[-c - g, -c], [c + g, -c]] :
             kind == "I" ? [[0, -c - g], [0, c + g]] :
@@ -213,15 +211,18 @@ module kd_key_report(envelope=KD_CORR_ENVELOPE, divider=KD_DIVIDER_ENVELOPE,
                      clearance=KD_KEY_CLEARANCE, interference=KD_KEY_INTERFERENCE,
                      crush=KD_KEY_CRUSH, line_w=KD_LINE_W)
 {
-    walls = kd_pocket_walls(post, post_chamfer, divider_post, key_offset, blob_d, clearance);
+    walls = kd_pocket_walls(post, post_chamfer, divider_post, key_offset, blob_d);
     echo(str("[KD] posts: corner ", post, " (chamfer ", post_chamfer, "), divider ", divider_post,
              "; they fill the slot corners up to a bevel of ",
              kd_slot_bevel(envelope, divider, post, post_chamfer, divider_post)));
-    echo(str("[KD] keys: clearance ", clearance, ", rib press ",
+    echo(str("[KD] keys: clearance ", clearance, " per side -> blob ", blob_d - 2*clearance,
+             ", arm ", arm_w - 2*clearance, ", rib press ",
              crush[0] >= 2 ? interference - clearance : "none",
              "; pocket walls [corner face, side, diagonal, divider face, diagonal] ", walls));
     assert(arm_w < blob_d, "[KD_KEY] the arm must be narrower than the blob");
     assert(post >= envelope, "[KD_KEY] the corner post must cover the wall envelope");
+    if (arm_w - 2*clearance < 2*line_w)
+        echo(str("[KD] WARNING: the key arm (", arm_w - 2*clearance, ") is thinner than 2 lines"));
     if (min(walls) < 2.8*line_w)
         echo(str("[KD] WARNING: a pocket wall is thinner than 3 lines (", 2.8*line_w,
                  "): check KD_KEY_OFFSET, KD_KEY_BLOB_D and the posts"));

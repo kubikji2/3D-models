@@ -58,8 +58,8 @@ function kd_corners(w, h) = [[[0, 0], 0], [[w, 0], 90], [[w, h], 180], [[0, h], 
 function kd_divider_ends(w, h) = [[[w/2, 0], 0], [[w/2, h], 180]];
 
 // the axes of the bolts of the stop frame (one at each end of the divider)
-function kd_bolt_places(w, h, offset=KD_NUT_OFFSET) =
-    [for (k = kd_divider_ends(w, h)) k[0] + kd_rot2([0, offset], k[1])];
+function kd_bolt_places(w, h, nut_offset=KD_NUT_OFFSET) =
+    [for (k = kd_divider_ends(w, h)) k[0] + kd_rot2([0, nut_offset], k[1])];
 
 module kd_place(p)
     translate([p[0][0], p[0][1], 0]) rotate(p[1]) children();
@@ -76,7 +76,7 @@ module kd_tube(size, height,
                flank=KD_CORR_FLANK, tilt=KD_CORR_TILT, phase=KD_CORR_PHASE,
                post=KD_CORNER_POST, post_chamfer=KD_CORNER_CHAMFER,
                pockets=true, key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w=KD_KEY_ARM_W,
-               clearance=KD_KEY_CLEARANCE, key_depth=KD_KEY_DEPTH, overlap=KD_OVERLAP)
+               key_depth=KD_KEY_DEPTH, overlap=KD_OVERLAP)
 {
     W = size[0];
     H = size[1];
@@ -111,7 +111,7 @@ module kd_tube(size, height,
                 kd_place(k)
                     translate([0, 0, -1])
                         linear_extrude(height=key_depth + 1)
-                            kd_corner_pocket_2d(key_offset, blob_d, arm_w, clearance);
+                            kd_corner_pocket_2d(key_offset, blob_d, arm_w);
     }
 }
 
@@ -178,7 +178,7 @@ module kd_housing_half(cube=KD_KALLAX_CUBE, grid=KD_GRID,
                        post=KD_CORNER_POST, post_chamfer=KD_CORNER_CHAMFER,
                        divider_post=KD_DIVIDER_POST,
                        key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w=KD_KEY_ARM_W,
-                       clearance=KD_KEY_CLEARANCE, key_depth=KD_KEY_DEPTH, key_sag=KD_KEY_SAG,
+                       key_depth=KD_KEY_DEPTH, key_sag=KD_KEY_SAG,
                        rim_h=KD_RIM_H, rim_period=KD_RIM_PERIOD, rim_cut=KD_RIM_CUT,
                        fins=KD_FINS, fin_length=KD_FIN_LENGTH, fin_height=KD_FIN_HEIGHT,
                        fin_t=KD_FIN_T, fin_gap=KD_FIN_GAP, tooth_pitch=KD_FIN_TOOTH_PITCH,
@@ -250,18 +250,18 @@ module kd_housing_half(cube=KD_KALLAX_CUBE, grid=KD_GRID,
             kd_place(k)
                 translate([0, 0, D - key_depth])
                     linear_extrude(height=key_depth + 1)
-                        kd_corner_pocket_2d(key_offset, blob_d, arm_w, clearance);
+                        kd_corner_pocket_2d(key_offset, blob_d, arm_w);
         for (k = kd_divider_ends(W, H))
             kd_place(k)
                 translate([0, 0, D - key_depth])
                     linear_extrude(height=key_depth + 1)
-                        kd_divider_pocket_2d(key_offset, blob_d, arm_w, clearance);
+                        kd_divider_pocket_2d(key_offset, blob_d, arm_w);
         // joint key pockets in the corners of the joint end, on the bed, deeper by the z-clearance
         for (k = kd_corners(W, H))
             kd_place(k)
                 translate([0, 0, -1])
                     linear_extrude(height=key_depth + key_sag + 1)
-                        kd_corner_pocket_2d(key_offset, blob_d, arm_w, clearance);
+                        kd_corner_pocket_2d(key_offset, blob_d, arm_w);
         // bolts of the stop frame at the divider ends: the hole and the captured nut, its slot
         // open to the outer face (insert the nut from there; the neighbour or the Kallax covers it)
         for (k = kd_divider_ends(W, H))
@@ -287,7 +287,7 @@ module kd_housing_half(cube=KD_KALLAX_CUBE, grid=KD_GRID,
 module kd_stop_frame(cube=KD_KALLAX_CUBE, grid=KD_GRID, envelope=KD_CORR_ENVELOPE,
                      divider=KD_DIVIDER_ENVELOPE, frame_t=KD_FRAME_T, lip=KD_FRAME_LIP,
                      key_offset=KD_KEY_OFFSET, blob_d=KD_KEY_BLOB_D, arm_w=KD_KEY_ARM_W,
-                     clearance=KD_KEY_CLEARANCE, bolt=KD_BOLT, bolt_std=KD_BOLT_STD,
+                     bolt=KD_BOLT, bolt_std=KD_BOLT_STD,
                      nut_offset=KD_NUT_OFFSET, gap=KD_GRID_GAP)
 {
     hs = kd_housing_size(cube, grid, gap);
@@ -312,7 +312,7 @@ module kd_stop_frame(cube=KD_KALLAX_CUBE, grid=KD_GRID, envelope=KD_CORR_ENVELOP
                 for (k = kd_corners(W, H))
                     translate(k[0])
                         rotate(k[1])
-                            kd_corner_pocket_2d(key_offset, blob_d, arm_w, clearance);
+                            kd_corner_pocket_2d(key_offset, blob_d, arm_w);
             }
         for (p = kd_bolt_places(W, H, nut_offset))
             translate([p[0], p[1], frame_t])
