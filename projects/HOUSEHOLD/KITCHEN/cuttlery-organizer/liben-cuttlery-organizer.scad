@@ -9,7 +9,7 @@ $fs=$preview ? 0.05 : 0.01;
 
 drawer_width = 1000;
 drawer_length = 243;
-organizer_height = 30;
+organizer_height = 40;
 drawer_height = 60; // including the mat pad
 wall_thickness = 1.5;
 

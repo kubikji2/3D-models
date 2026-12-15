@@ -9,13 +9,12 @@
 include<vesa-reducer-defaults.scad>
 include<../../../../lib/deez-nuts/deez-nuts.scad>
 
-// what to render when this file is opened (nothing is rendered when the file is used by another one)
+// what to render when this file is opened in OpenSCAD
 // '-> "arm", "plate", "stop": the parts in their printing orientation (print 4 arms)
 // '-> "assembly": the whole thing with the NUC and the bolts on a piece of the TV (preview, defaults only)
+// '-> the STLs are made by 'make' from the part files in parts/ (see openscad.mk in the repository root);
+//     they 'use' this file, so this selector renders nothing there
 VR_PART = "assembly"; // ["assembly", "arm", "plate", "stop"]
-
-$fa = 4;
-$fs = 0.25;
 
 
 // one arm, along +x: the positions along x are the distances 'r' from the center of the VESA pattern
@@ -114,7 +113,7 @@ module vesa_reducer_arm(
                             text(str(r), size=label_size, font=label_font, halign="center", valign="bottom");
                     for (i = [0:1:len(acc_r) - 2])
                         translate([(acc_r[i] + acc_r[i + 1])/2, 0])
-                            text(str("<-", _pitch[i], "->"), size=pitch_label_size, font=label_font,
+                            text(str("<", _pitch[i], ">"), size=pitch_label_size, font=label_font,
                                  halign="center", valign="center");
                 }
         }
@@ -368,15 +367,27 @@ module __vr_keyhole(pt, lip_t, slide, shaft_d, head_d)
 }
 
 
+// one part in its printing orientation ("arm", "plate", "stop"), or the "assembly"
+// '-> the resolution is set here, not at the top level: the part files 'use' this file, and the special
+//     variables of a used file do not reach the modules called from outside
+module vesa_reducer_part(part)
+{
+    $fa = VR_FA;
+    $fs = VR_FS;
+
+    if (part == "arm")
+        translate([-VR_ARM_R0, 0, 0])
+            vesa_reducer_arm();
+    else if (part == "plate")
+        vesa_reducer_plate();
+    else if (part == "stop")
+        vesa_reducer_stop();
+    else if (part == "assembly")
+        vesa_reducer_assembly();
+    else
+        assert(false, str("[VESA-REDUCER] unknown part \"", part, "\", expected \"arm\", \"plate\", \"stop\" or \"assembly\""));
+}
+
+
 // render
-if (VR_PART == "arm")
-    translate([-VR_ARM_R0, 0, 0])
-        vesa_reducer_arm();
-else if (VR_PART == "plate")
-    vesa_reducer_plate();
-else if (VR_PART == "stop")
-    vesa_reducer_stop();
-else if (VR_PART == "assembly")
-    vesa_reducer_assembly();
-else
-    assert(false, str("[VESA-REDUCER] unknown VR_PART \"", VR_PART, "\", expected \"arm\", \"plate\", \"stop\" or \"assembly\""));
+vesa_reducer_part(VR_PART);
