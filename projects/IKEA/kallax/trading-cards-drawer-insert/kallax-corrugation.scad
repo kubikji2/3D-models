@@ -89,6 +89,7 @@ module kd_corrugated_sheet(length, height,
                            flank, " deg: the flats would be ", flat, ", raise the pitch or the flank angle"));
     assert(abs(tilt) <= 90, str("[KD_CORRUGATED_SHEET] the tilt must be in [-90, 90], got ", tilt));
 
+    render(20)
     if (abs(tilt) > 89.9)
     {
         // ridges across z: the wave lies in the w-z plane, every layer is a straight line

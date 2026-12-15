@@ -154,6 +154,7 @@ module kd_drawer(size=kd_drawer_size(), bevels=kd_drawer_bevels(), length=undef,
                                       overlap, ": more flex room"));
     fl_lead = min(lead_in, floor_groove[1]/2);
 
+    render(20)
     difference()
     {
         union()
