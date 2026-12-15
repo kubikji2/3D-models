@@ -19,7 +19,7 @@
 //
 // PART: "drawer-segment", "housing-ring", "tongues", "handle", "separator", "plain", "label",
 //       "front-label", "adapter", "assembly" (preview: the segment in the left slot of the ring, with its parts)
-//     openscad -D 'PART="drawer-segment"' -o test-drawer-segment.stl test-segment.scad
+// Preview a part here (Customizer: PART); export with make (parts/ holds one file per printed part).
 
 include<kallax-defaults.scad>
 include<kallax-corrugation.scad>
@@ -28,9 +28,6 @@ include<kallax-housing.scad>
 include<kallax-drawer.scad>
 
 PART = "assembly"; // ["drawer-segment", "housing-ring", "tongues", "handle", "separator", "plain", "label", "front-label", "adapter", "assembly"]
-
-$fa = 4;
-$fs = 0.25;
 
 // the cube a half of KD_TEST_RING_D comes from (only the depth differs)
 RING_CUBE = [KD_KALLAX_CUBE[0], KD_KALLAX_CUBE[1], 2*KD_TEST_RING_D + KD_FRAMES*KD_FRAME_T];
@@ -54,62 +51,71 @@ module test_in_ring()
         children();
 }
 
-kd_key_report();
-kd_drawer_report();
-echo(str("[KD] test: ring ", kd_housing_size(RING_CUBE)[0], " x ", kd_housing_size(RING_CUBE)[1],
-         " x ", kd_half_depth(RING_CUBE), ", detent ridges ", KD_DETENT_Z, " from the outer face; drawer segment ",
-         KD_TEST_DRAWER_L, " long, its bumps ", KD_TEST_DRAWER_L - KD_TONGUE_BUMP_Y + KD_DRAWER_RECESS,
-         " from the outer face when pushed in (click about ",
-         KD_TEST_DRAWER_L - KD_TONGUE_BUMP_Y + KD_DRAWER_RECESS - KD_DETENT_Z, " mm out)"));
-assert(KD_TEST_DRAWER_L > KD_TONGUE_ROOT + KD_TONGUE_FREE + kd_drawer_front_t(),
-       "[TEST_SEGMENT] the segment is too short for the tongue slots");
-
-if (PART == "drawer-segment")
-    test_drawer_segment();
-else if (PART == "housing-ring")
-    test_housing_ring();
-else if (PART == "tongues")
-    for (i = [0:len(KD_DETENT_SIDES) - 1])
-        translate([0, i*(KD_TONGUE_W[1] + KD_TEST_SPACING), 0])
-            kd_tongue();
-else if (PART == "handle")
-    kd_handle();
-else if (PART == "separator")
-    kd_separator(hinged=true);
-else if (PART == "plain")
-    kd_separator(hinged=false);
-else if (PART == "label")
-    kd_label_flap();
-else if (PART == "front-label")
-    kd_front_label();
-else if (PART == "adapter")
-    kd_label_adapter();
-else if (PART == "assembly")
+// one part of the drawer test; the parts/ files call it through use<> (see the Makefile)
+module test_segment_part(part)
 {
-    L = KD_TEST_DRAWER_L;
-    t = KD_SEP_SLOT - 2*KD_SEP_CLEARANCE;
-    test_housing_ring();
-    test_in_ring()
+    $fa = 4;
+    $fs = 0.25;
+
+    kd_key_report();
+    kd_drawer_report();
+    echo(str("[KD] test: ring ", kd_housing_size(RING_CUBE)[0], " x ", kd_housing_size(RING_CUBE)[1],
+             " x ", kd_half_depth(RING_CUBE), ", detent ridges ", KD_DETENT_Z, " from the outer face; drawer segment ",
+             KD_TEST_DRAWER_L, " long, its bumps ", KD_TEST_DRAWER_L - KD_TONGUE_BUMP_Y + KD_DRAWER_RECESS,
+             " from the outer face when pushed in (click about ",
+             KD_TEST_DRAWER_L - KD_TONGUE_BUMP_Y + KD_DRAWER_RECESS - KD_DETENT_Z, " mm out)"));
+    assert(KD_TEST_DRAWER_L > KD_TONGUE_ROOT + KD_TONGUE_FREE + kd_drawer_front_t(),
+           "[TEST_SEGMENT] the segment is too short for the tongue slots");
+
+    if (part == "drawer-segment")
+        test_drawer_segment();
+    else if (part == "housing-ring")
+        test_housing_ring();
+    else if (part == "tongues")
+        for (i = [0:len(KD_DETENT_SIDES) - 1])
+            translate([0, i*(KD_TONGUE_W[1] + KD_TEST_SPACING), 0])
+                kd_tongue();
+    else if (part == "handle")
+        kd_handle();
+    else if (part == "separator")
+        kd_separator(hinged=true);
+    else if (part == "plain")
+        kd_separator(hinged=false);
+    else if (part == "label")
+        kd_label_flap();
+    else if (part == "front-label")
+        kd_front_label();
+    else if (part == "adapter")
+        kd_label_adapter();
+    else if (part == "assembly")
     {
-        color("SteelBlue")
-            test_drawer_segment();
-        for (s = KD_DETENT_SIDES)
+        L = KD_TEST_DRAWER_L;
+        t = KD_SEP_SLOT - 2*KD_SEP_CLEARANCE;
+        test_housing_ring();
+        test_in_ring()
+        {
+            color("SteelBlue")
+                test_drawer_segment();
+            for (s = KD_DETENT_SIDES)
+                color("orange")
+                    translate([s*KD_DETENT_X, L, KD_DETENT_CHANNEL[1] + KD_TONGUE_T - KD_TONGUE_CLEARANCE])
+                        rotate([0, 180, 90])
+                            kd_tongue();
             color("orange")
-                translate([s*KD_DETENT_X, L, KD_DETENT_CHANNEL[1] + KD_TONGUE_T - KD_TONGUE_CLEARANCE])
-                    rotate([0, 180, 90])
-                        kd_tongue();
-        color("orange")
-            kd_handle();
-        // a hinged separator in the third groove, its flap lying towards the back
-        y0 = kd_drawer_front_t() + KD_SEP_END_GAP + 2*KD_SEP_PITCH + t/2;
-        color("ivory")
-            translate([0, y0, 0])
-                rotate([90, 0, 0])
-                    kd_separator(hinged=true);
-        color("gold")
-            translate([0, y0 - KD_SEP_HINGE[1]/2, kd_sep_levels()[1] - KD_SEP_HINGE[1]/2])
-                kd_label_flap();
+                kd_handle();
+            // a hinged separator in the third groove, its flap lying towards the back
+            y0 = kd_drawer_front_t() + KD_SEP_END_GAP + 2*KD_SEP_PITCH + t/2;
+            color("ivory")
+                translate([0, y0, 0])
+                    rotate([90, 0, 0])
+                        kd_separator(hinged=true);
+            color("gold")
+                translate([0, y0 - KD_SEP_HINGE[1]/2, kd_sep_levels()[1] - KD_SEP_HINGE[1]/2])
+                    kd_label_flap();
+        }
     }
+    else
+        assert(false, str("unknown part \"", part, "\""));
 }
-else
-    assert(false, str("unknown PART \"", PART, "\""));
+
+test_segment_part(PART);

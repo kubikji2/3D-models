@@ -21,7 +21,7 @@
 //       "joint-blocks"  joint corner blocks, the joint divider block and the frame coupon
 //       "joint-keys"    joint keys X, V, P
 //       "assembly"      preview: the outer blocks KD_KEY_GAP apart with the keys in
-//     openscad -D 'PART="blocks"' -o key-blocks.stl test-keys.scad
+// Preview a part here (Customizer: PART); export with make (parts/ holds one file per printed part).
 
 include<kallax-defaults.scad>
 include<kallax-corrugation.scad>
@@ -29,9 +29,6 @@ include<kallax-keys.scad>
 include<kallax-housing.scad>
 
 PART = "assembly"; // ["blocks", "corners", "keys", "joint-blocks", "joint-keys", "assembly"]
-
-$fa = 4;
-$fs = 0.25;
 
 // corner block in the corner frame (outer faces x = 0 and y = 0), the pocket open at the top
 module test_corner_block(arm=KD_TEST_KEY_ARM, cap=KD_TEST_KEY_CAP,
@@ -197,72 +194,81 @@ module test_frame_coupon(arm=KD_TEST_KEY_ARM)
     }
 }
 
-kd_key_report();
-
-dx = 2*(KD_CORNER_POST + KD_TEST_KEY_ARM) + 2*KD_TEST_SPACING;
-
-if (PART == "blocks")
+// one part of the key test; the parts/ files call it through use<> (see the Makefile)
+module test_keys_part(part)
 {
-    test_corner_blocks(KD_TEST_SPACING);
-    translate([dx, 0, 0])
-        test_divider_blocks(KD_TEST_SPACING);
-}
-else if (PART == "corners")
-    test_corner_blocks(KD_TEST_SPACING);
-else if (PART == "joint-blocks")
-{
-    for (q = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]])
-        translate([q[0]*KD_TEST_SPACING/2, q[1]*KD_TEST_SPACING/2, 0])
-            rotate(q[2])
-                test_joint_corner_block();
-    translate([dx, 0, 0])
+    $fa = 4;
+    $fs = 0.25;
+
+    kd_key_report();
+
+    dx = 2*(KD_CORNER_POST + KD_TEST_KEY_ARM) + 2*KD_TEST_SPACING;
+
+    if (part == "blocks")
     {
-        test_joint_divider_block();
-        translate([0, -KD_TEST_SPACING, 0])
-            rotate(180)
-                test_frame_coupon();
+        test_corner_blocks(KD_TEST_SPACING);
+        translate([dx, 0, 0])
+            test_divider_blocks(KD_TEST_SPACING);
     }
-}
-else if (PART == "joint-keys")
-{
-    step = 2*KD_KEY_OFFSET + KD_KEY_GAP + KD_KEY_BLOB_D + KD_TEST_SPACING;
-    kd_joint_key("X");
-    translate([step, 0, 0]) kd_joint_key("V");
-    translate([2*step, 0, 0]) kd_joint_key("P");
-}
-else if (PART == "keys")
-{
-    // one row per joint gap: label, X, V, I
-    step = 2*KD_KEY_OFFSET + max(KD_TEST_KEY_GAPS) + KD_KEY_BLOB_D + KD_TEST_SPACING;
-    for (r = [0:len(KD_TEST_KEY_GAPS) - 1])
+    else if (part == "corners")
+        test_corner_blocks(KD_TEST_SPACING);
+    else if (part == "joint-blocks")
     {
-        g = KD_TEST_KEY_GAPS[r];
-        translate([0, -r*step, 0])
+        for (q = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]])
+            translate([q[0]*KD_TEST_SPACING/2, q[1]*KD_TEST_SPACING/2, 0])
+                rotate(q[2])
+                    test_joint_corner_block();
+        translate([dx, 0, 0])
         {
-            test_label(str(g));
-            translate([step, 0, 0]) kd_key("X", gap=g);
-            translate([2*step, 0, 0]) kd_key("V", gap=g);
-            translate([3*step, 0, 0]) kd_key("I", gap=g);
+            test_joint_divider_block();
+            translate([0, -KD_TEST_SPACING, 0])
+                rotate(180)
+                    test_frame_coupon();
         }
     }
-}
-else if (PART == "assembly")
-{
-    // the keys turned over: the lead-in goes in first
-    kh = KD_TEST_KEY_CAP + KD_KEY_DEPTH - KD_KEY_RECESS;
-    test_corner_blocks(KD_KEY_GAP);
-    color("orange")
-        translate([0, 0, kh])
-            mirror([0, 0, 1])
-                kd_key("X");
-    translate([dx, 0, 0])
+    else if (part == "joint-keys")
     {
-        test_divider_blocks(KD_KEY_GAP);
+        step = 2*KD_KEY_OFFSET + KD_KEY_GAP + KD_KEY_BLOB_D + KD_TEST_SPACING;
+        kd_joint_key("X");
+        translate([step, 0, 0]) kd_joint_key("V");
+        translate([2*step, 0, 0]) kd_joint_key("P");
+    }
+    else if (part == "keys")
+    {
+        // one row per joint gap: label, X, V, I
+        step = 2*KD_KEY_OFFSET + max(KD_TEST_KEY_GAPS) + KD_KEY_BLOB_D + KD_TEST_SPACING;
+        for (r = [0:len(KD_TEST_KEY_GAPS) - 1])
+        {
+            g = KD_TEST_KEY_GAPS[r];
+            translate([0, -r*step, 0])
+            {
+                test_label(str(g));
+                translate([step, 0, 0]) kd_key("X", gap=g);
+                translate([2*step, 0, 0]) kd_key("V", gap=g);
+                translate([3*step, 0, 0]) kd_key("I", gap=g);
+            }
+        }
+    }
+    else if (part == "assembly")
+    {
+        // the keys turned over: the lead-in goes in first
+        kh = KD_TEST_KEY_CAP + KD_KEY_DEPTH - KD_KEY_RECESS;
+        test_corner_blocks(KD_KEY_GAP);
         color("orange")
             translate([0, 0, kh])
                 mirror([0, 0, 1])
-                    kd_key("I");
+                    kd_key("X");
+        translate([dx, 0, 0])
+        {
+            test_divider_blocks(KD_KEY_GAP);
+            color("orange")
+                translate([0, 0, kh])
+                    mirror([0, 0, 1])
+                        kd_key("I");
+        }
     }
+    else
+        assert(false, str("unknown part \"", part, "\""));
 }
-else
-    assert(false, str("unknown PART \"", PART, "\""));
+
+test_keys_part(PART);

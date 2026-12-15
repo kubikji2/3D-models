@@ -6,19 +6,20 @@ Done: the corrugated walls, the keys joining the housings, the housing half, the
 
 ## Files
 
-| file                      | content                                                                                    |
-|---------------------------|--------------------------------------------------------------------------------------------|
-| `kallax-defaults.scad`    | default values of all parameters, the only file to tune                                    |
-| `kallax-corrugation.scad` | `kd_corrugated_sheet`: the corrugated sheet with any tilt of its ridges                    |
-| `kallax-keys.scad`        | posts, key pockets, the outer keys (X / V / I) and the joint keys (X / V / P)              |
-| `kallax-drawer.scad`      | the drawer, its tongues, handle and separators                                             |
-| `kallax-housing.scad`     | sizes derived from the Kallax, `kd_tube`, `kd_housing_half`, `kd_stop_frame`               |
-| `test-segment.scad`       | print file: a drawer segment in a short ring of a housing, with the small parts            |
-| `drawer.scad`             | print file: drawer, tongue, handle, separators, label flap, front label, adapter, assembly |
-| `housing.scad`            | print file: housing half, stop frame, all keys of a cube, assembly preview                 |
-| `test-keys.scad`          | print file: pieces of real housings (both ends), test keys, a frame coupon                 |
-| `test-cells.scad`         | print file: one drawer slot at real size, per tilt (done, 45 deg chosen)                   |
-| `export-stl.sh`           | exports the parts of a set (test or production) to `stl/<set>/`, with logs                 |
+| file                      | content                                                                                       |
+|---------------------------|-----------------------------------------------------------------------------------------------|
+| `kallax-defaults.scad`    | default values of all parameters, the only file to tune                                       |
+| `kallax-corrugation.scad` | `kd_corrugated_sheet`: the corrugated sheet with any tilt of its ridges                       |
+| `kallax-keys.scad`        | posts, key pockets, the outer keys (X / V / I) and the joint keys (X / V / P)                 |
+| `kallax-drawer.scad`      | the drawer, its tongues, handle and separators                                                |
+| `kallax-housing.scad`     | sizes derived from the Kallax, `kd_tube`, `kd_housing_half`, `kd_stop_frame`                  |
+| `test-segment.scad`       | print file: a drawer segment in a short ring of a housing, with the small parts               |
+| `drawer.scad`             | print file: drawer, tongue, handle, separators, label flap, front label, adapter, assembly    |
+| `housing.scad`            | print file: housing half, stop frame, all keys of a cube, assembly preview                    |
+| `test-keys.scad`          | print file: pieces of real housings (both ends), test keys, a frame coupon                    |
+| `test-cells.scad`         | print file: one drawer slot at real size, per tilt (done, 45 deg chosen)                      |
+| `parts/<set>/<name>.scad` | one file per printed part: `use<>` of a print file and one call of its `<file>_part()` module |
+| `Makefile`                | exports the parts to `stl/<set>/<name>.stl` with the `openscad.mk` of the repository          |
 
 The libraries expect solidpp at `../../../../lib/solidpp/solidpp.scad` and deez-nuts at `../../../../lib/deez-nuts/deez-nuts.scad` (both with `use<>`; deez-nuts keeps its own solidpp in its own scope). Adjust the paths in `kallax-*.scad` if your deez-nuts lives elsewhere. deez-nuts makes the nut slots and the countersinks of the stop frame bolts.
 
@@ -35,7 +36,7 @@ include<kallax-housing.scad>
 
 - **Tune the working version** in `kallax-defaults.scad`.
 - **A second instance** (polished separately, the working version untouched): copy the defaults to e.g. `kallax-defaults-v2.scad`, copy the print file and change its first include.
-- **One value for one export**: `openscad -D 'KD_KEY_CLEARANCE=0.2' -o ... test-keys.scad` (`-D` is applied after the file, so it overrides the include).
+- **One value for one export**: `openscad -D 'KD_KEY_CLEARANCE=0.2' -D 'PART="keys"' -o ... test-keys.scad` on the print file (`-D` is applied after the file, so it overrides the include). This is outside of make: the `parts/` files reach the print files through `use<>`, where `-D` does not reach. For a variant to keep, copy the defaults and the print file (as above) and add a part file for it.
 - **Derived values** are functions with the same defaults, e.g. `kd_slot_size()`, `kd_half_depth()`, `kd_slot_bevel()`, `kd_pocket_walls()`, `kd_key_counts()`. The print files echo the important ones (`[KD] ...` lines in the console).
 
 All names of the project start with `kd_` / `KD_`.
@@ -176,9 +177,14 @@ Before the drawers, print `test-segment.scad`: the `housing-ring` (the outer 40 
 
 ## Printing
 
-`./export-stl.sh [set ...]` exports one STL per part into `stl/<set>/`, and next to each STL the OpenSCAD log: its `[KD]` lines record the sizes and parameters the part was made with, so every experiment stays documented. Warnings and errors are repeated on the console. Without a set it exports all of them; `OPENSCAD=/path/to/openscad` picks another binary.
+The parts are exported with `make` in this directory (the `Makefile` includes `openscad.mk` from the root of the repository): each file in `parts/<set>/` becomes `stl/<set>/<name>.stl`, and next to it the OpenSCAD log, whose `[KD]` lines record the sizes and parameters the part was made with, so every experiment stays documented. Warnings and errors are repeated on the console. Only the parts whose geometry changed are rendered again, the slowest first.
 
-| set            | file                | parts (`stl/<set>/<name>.stl`)                                                                                                            |
+- `make` (or `make -j 2 -O`): all parts; `make test-segment drawer`: the parts of those sets; `make stl/drawer/tongues.stl`: one part.
+- `make order`: the parts in render order with their last render time; `make clean`: removes `stl/`.
+- `OPENSCAD=/path/to/openscad make ...` picks another binary.
+- Each print file (`drawer.scad`, ...) holds a module `<file>_part(part)` with its parts, and calls it with `PART` for the preview in the Customizer. A part file is two lines, e.g. `use<../../drawer.scad>` and `drawer_part("tongues");`; a new part is a new file in `parts/`, nothing else to register.
+
+| set            | file                | parts (`parts/<set>/<name>.scad` → `stl/<set>/<name>.stl`)                                                                                |
 |----------------|---------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
 | `test-cells`   | `test-cells.scad`   | `cell-tilt-0`, `cell-tilted`, `cell-tilt-90` (done, 45 deg chosen)                                                                        |
 | `test-keys`    | `test-keys.scad`    | `outer-blocks`, `outer-corners`, `outer-keys-per-gap`, `joint-blocks`, `joint-keys`                                                       |

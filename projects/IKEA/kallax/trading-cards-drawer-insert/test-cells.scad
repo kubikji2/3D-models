@@ -6,7 +6,7 @@
 // side also take a 2-way key (test-keys.scad) in their pockets.
 //
 // PART: "straight" (tilt 0), "tilted" (KD_CORR_TILT), "crosswise" (tilt 90), "all" (preview)
-//     openscad -D 'PART="tilted"' -o cell-tilted.stl test-cells.scad
+// Preview a part here (Customizer: PART); export with make (parts/ holds one file per printed part).
 
 include<kallax-defaults.scad>
 include<kallax-corrugation.scad>
@@ -15,30 +15,36 @@ include<kallax-housing.scad>
 
 PART = "all"; // ["straight", "tilted", "crosswise", "all"]
 
-$fa = 4;
-$fs = 0.25;
-
 module test_cell(tilt)
 {
     kd_corr_report(tilt=tilt);
     kd_tube(kd_cell_size(), KD_TEST_HEIGHT, tilt=tilt);
 }
 
-kd_key_report();
-echo(str("[KD] housing ", kd_housing_size(), ", slot ", kd_slot_size(), ", test cell ", kd_cell_size()));
-
-if (PART == "straight")
-    test_cell(0);
-else if (PART == "tilted")
-    test_cell(KD_CORR_TILT);
-else if (PART == "crosswise")
-    test_cell(90);
-else if (PART == "all")
+// one part of the corrugation test; the parts/ files call it through use<> (see the Makefile)
+module test_cells_part(part)
 {
-    step = kd_cell_size()[0] + KD_TEST_SPACING;
-    for (i = [0:2])
-        translate([i*step, 0, 0])
-            test_cell([0, KD_CORR_TILT, 90][i]);
+    $fa = 4;
+    $fs = 0.25;
+
+    kd_key_report();
+    echo(str("[KD] housing ", kd_housing_size(), ", slot ", kd_slot_size(), ", test cell ", kd_cell_size()));
+
+    if (part == "straight")
+        test_cell(0);
+    else if (part == "tilted")
+        test_cell(KD_CORR_TILT);
+    else if (part == "crosswise")
+        test_cell(90);
+    else if (part == "all")
+    {
+        step = kd_cell_size()[0] + KD_TEST_SPACING;
+        for (i = [0:2])
+            translate([i*step, 0, 0])
+                test_cell([0, KD_CORR_TILT, 90][i]);
+    }
+    else
+        assert(false, str("unknown part \"", part, "\""));
 }
-else
-    assert(false, str("unknown PART \"", PART, "\""));
+
+test_cells_part(PART);
