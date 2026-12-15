@@ -9,3 +9,16 @@
 !**/import/**
 # ignore all gcode flavours
 *.*gcode
+
+# ignore zip
+*.zip
+
+STLs
+# everything openscad.mk (and the old export-stl.sh scripts) writes; stl/ matches at any depth
+stl/
+# the build files of openscad.mk next to the STLs
+#**/stl/**/*.csg
+#**/stl/**/*.csg.stamp
+#**/stl/**/*.csg.stamp.deps
+#**/stl/**/*.log
+#**/stl/**/*.time
