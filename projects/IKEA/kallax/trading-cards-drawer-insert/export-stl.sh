@@ -10,7 +10,7 @@
 #   test-keys     outer and joint corner blocks, divider blocks, frame coupon, test keys
 #   test-segment  the housing ring, the drawer segment and the small parts of the drawer
 #   housing       housing half, stop frame, outer and joint keys of a cube
-#   drawer        drawer, tongues, handle, separators, label flap
+#   drawer        drawer, tongue, handle, separators, label flap, front label, card adapter
 set -euo pipefail
 cd "$(dirname "$0")"
 OPENSCAD="${OPENSCAD:-openscad}"
@@ -51,6 +51,8 @@ export_set() {
             export_part test-segment test-segment.scad separator      separator-hinged
             export_part test-segment test-segment.scad plain          separator-plain
             export_part test-segment test-segment.scad label          label-flap
+            export_part test-segment test-segment.scad front-label    front-label
+            export_part test-segment test-segment.scad adapter        card-adapter
             ;;
         housing)
             export_part housing housing.scad half       housing-half
@@ -64,7 +66,9 @@ export_set() {
             export_part drawer drawer.scad handle    handle
             export_part drawer drawer.scad separator separator-hinged
             export_part drawer drawer.scad plain     separator-plain
-            export_part drawer drawer.scad label     label-flap
+            export_part drawer drawer.scad label       label-flap
+            export_part drawer drawer.scad front-label front-label
+            export_part drawer drawer.scad adapter     card-adapter
             ;;
         *)
             echo "unknown set '$1'; sets: ${ALL_SETS[*]}" >&2

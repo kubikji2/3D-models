@@ -89,6 +89,12 @@ module kd_extrude_y(y0, y1)
             linear_extrude(height=y1 - y0)
                 children();
 
+// 45 deg lead-in at the top of a groove: the (y, z) outline of the cut, the groove 'slot' wide
+// at y, its mouth at z = top
+module kd_lead_in_2d(y, slot, top, lead)
+    polygon([[y - slot/2, top - lead], [y + slot/2, top - lead], [y + slot/2 + lead, top],
+             [y + slot/2 + lead, top + 1], [y - slot/2 - lead, top + 1], [y - slot/2 - lead, top]]);
+
 // ----- the drawer -------------------------------------------------------------------------------
 
 // the drawer body as printed; 'length' shortens it (test segments keep the front panel)
@@ -96,8 +102,8 @@ module kd_drawer(size=kd_drawer_size(), bevels=kd_drawer_bevels(), length=undef,
                  wall=KD_DRAWER_WALL, floor_t=KD_DRAWER_FLOOR, wall_h=KD_DRAWER_WALL_H,
                  channel=KD_DETENT_CHANNEL, detent_x=KD_DETENT_X, detent_sides=KD_DETENT_SIDES,
                  sep_pitch=KD_SEP_PITCH, sep_slot=KD_SEP_SLOT, wall_groove=KD_SEP_WALL_GROOVE,
-                 floor_groove=KD_SEP_FLOOR_GROOVE, end_gap=KD_SEP_END_GAP,
-                 band=KD_HANDLE_BAND, label=KD_LABEL_SIZE, label_t=KD_LABEL_T, skin=KD_LABEL_SKIN,
+                 floor_groove=KD_SEP_FLOOR_GROOVE, end_gap=KD_SEP_END_GAP, lead_in=KD_SEP_LEAD_IN,
+                 back_low=KD_DRAWER_BACK_LOW, band=KD_HANDLE_BAND, label=KD_LABEL_SIZE, label_t=KD_LABEL_T, skin=KD_LABEL_SKIN,
                  border=KD_LABEL_BORDER, handle_slots=KD_HANDLE_SLOTS, dovetail=KD_HANDLE_DOVETAIL,
                  tongue_w=KD_TONGUE_W, tongue_t=KD_TONGUE_T, tongue_root=KD_TONGUE_ROOT,
                  tongue_free=KD_TONGUE_FREE, tongue_flex=KD_TONGUE_FLEX)
@@ -118,9 +124,12 @@ module kd_drawer(size=kd_drawer_size(), bevels=kd_drawer_bevels(), length=undef,
                                   skin_floor, " left above)"));
     assert(floor_t - floor_groove[1] >= 1.2, "[KD_DRAWER] the floor grooves are too deep");
     assert(wall - wall_groove >= 1.2, "[KD_DRAWER] the wall grooves are too deep");
-    assert(label[0]/2 < W/2 - bevels[1], "[KD_DRAWER] the label pocket cuts through the top bevels");
     assert(band + label[1] <= H, "[KD_DRAWER] the label does not fit above the handle band");
-    assert(abs(detent_x) - channel[0]/2 > fw/2, "[KD_DRAWER] the detent channels meet the floor grooves");
+    assert(label[0]/2 < W/2 - bevels[1] + 0.5,
+           str("[KD_DRAWER] the label pocket cuts ", label[0]/2 - (W/2 - bevels[1]), " into the top bevels"));
+    assert(floor_t - floor_groove[1] - min(lead_in, floor_groove[1]/2) > channel[1] + tongue_t + tongue_flex + 0.6,
+           "[KD_DRAWER] the floor grooves come too close to the tongue slot under them");
+    fl_lead = min(lead_in, floor_groove[1]/2);
 
     difference()
     {
@@ -137,21 +146,34 @@ module kd_drawer(size=kd_drawer_size(), bevels=kd_drawer_bevels(), length=undef,
                     }
                     kd_drawer_inner_2d(size, bevels, wall, floor_t);
                 }
-            // front and back panels, full height
+            // front panel, full height; back panel full height or as high as the side walls
             kd_extrude_y(0, front_t)
                 kd_drawer_outer_2d(size, bevels);
             kd_extrude_y(L - wall, L)
-                kd_drawer_outer_2d(size, bevels);
+                intersection()
+                {
+                    kd_drawer_outer_2d(size, bevels);
+                    translate([-W, -1]) squarepp([2*W, (back_low ? wall_top : H) + 1]);
+                }
         }
 
-        // separator grooves: side walls (middle third, open at the top) and floor
+        // separator grooves: side walls (middle third, open at the top) and floor, each with a
+        // 45 deg lead-in at its top
         for (y = seps)
         {
             for (sx = [-1, 1])
+            {
                 translate([sx > 0 ? wi - 0.01 : -wi - wall_groove, y - sep_slot/2, groove_z])
                     cube([wall_groove + 0.01, sep_slot, wall_top - groove_z + 1]);
+                if (lead_in > 0)
+                    kd_extrude_x(sx > 0 ? wi - 0.01 : -wi - wall_groove, sx > 0 ? wi + wall_groove : -wi + 0.01)
+                        kd_lead_in_2d(y, sep_slot, wall_top, lead_in);
+            }
             translate([-fw/2, y - sep_slot/2, floor_t - floor_groove[1]])
                 cube([fw, sep_slot, floor_groove[1] + 1]);
+            if (fl_lead > 0)
+                kd_extrude_x(-fw/2, fw/2)
+                    kd_lead_in_2d(y, sep_slot, floor_t, fl_lead);
         }
 
         // detent channels under the floor and the tongue slots above them
@@ -217,19 +239,30 @@ module kd_tongue(tongue_w=KD_TONGUE_W, tongue_t=KD_TONGUE_T, tongue_root=KD_TONG
 // the handle as printed (as in use): a plate in front of the band with a lip to hook the fingers,
 // a back plate against the front panel and the dovetails going up into the slots
 module kd_handle(handle=KD_HANDLE_SIZE, band=KD_HANDLE_BAND, handle_slots=KD_HANDLE_SLOTS,
-                 dovetail=KD_HANDLE_DOVETAIL, clearance=KD_HANDLE_CLEARANCE)
+                 dovetail=KD_HANDLE_DOVETAIL, clearance=KD_HANDLE_CLEARANCE, rounding=KD_HANDLE_ROUND)
 {
     w = handle[0];
     reach = handle[1];
     pt = handle[2];
     lip = handle[3];
     h = band - 1 - clearance;
-    translate([-w/2, -reach, 0])
-        cube([w, reach, pt]);
-    translate([-w/2, -reach, 0])
-        cube([w, 2, pt + lip]);
+    lip_t = 3;
+    // the plate and the lip with rounded top edges, their front corners rounded together; the
+    // bottom stays flat (on the bed), the back edges of the plate stay square under the back plate
+    intersection()
+    {
+        union()
+        {
+            translate([-w/2, -reach, 0])
+                cubepp([w, reach, pt], mod_list=[fillet(min(rounding[1], pt/2 - 0.01), "t")]);
+            translate([-w/2, -reach, 0])
+                cubepp([w, lip_t, pt + lip], mod_list=[fillet(min(rounding[1], lip_t/2 - 0.01), "t")]);
+        }
+        translate([-w/2, -reach, -1])
+            cubepp([w, reach + 1, pt + lip + 2], mod_list=[fillet(rounding[0], ["xy", "Xy"])]);
+    }
     translate([-w/2, -2, 0])
-        cube([w, 2, h]);
+        cubepp([w, 2, h], mod_list=[fillet(0.9, "z-edges"), fillet(0.9, "t")]);
     for (x = handle_slots)
         translate([x, 0, 0])
             linear_extrude(height=h)
@@ -238,6 +271,52 @@ module kd_handle(handle=KD_HANDLE_SIZE, band=KD_HANDLE_BAND, handle_slots=KD_HAN
                          [dovetail[1]/2 - clearance, dovetail[2] - clearance],
                          [-dovetail[1]/2 + clearance, dovetail[2] - clearance],
                          [-dovetail[0]/2 + clearance, 0]]);
+}
+
+// ----- front label and adapter (small parts in the label pocket) --------------------------------
+
+// a printed label for the pocket in the front panel, as printed: the base plate with a text and/or
+// an SVG of your own in relief, centred in the window (the relief faces out)
+module kd_front_label(label=KD_LABEL_SIZE, label_t=KD_LABEL_T, border=KD_LABEL_BORDER,
+                      front_label=KD_FRONT_LABEL, clearance=KD_FRONT_LABEL_CLEARANCE,
+                      t_clearance=KD_LABEL_T_CLEARANCE,
+                      txt=KD_FRONT_LABEL_TEXT, txt_size=KD_FRONT_LABEL_TEXT_SIZE,
+                      svg=KD_FRONT_LABEL_SVG, svg_w=KD_FRONT_LABEL_SVG_W)
+{
+    w = label[0] - 2*clearance;
+    h = label[1] - clearance;
+    cv = border + (h - border)/2;   // centre of the part seen through the window
+    assert(front_label[0] + front_label[1] + 2*t_clearance <= label_t + 1e-6,
+           str("[KD_FRONT_LABEL] base + relief ", front_label[0] + front_label[1], " and 2 x ", t_clearance,
+               " do not fit the pocket ", label_t));
+    translate([-w/2, 0, 0])
+        cube([w, h, front_label[0]]);
+    translate([0, cv, front_label[0] - 0.01])
+        linear_extrude(height=front_label[1] + 0.01)
+        {
+            if (txt != "")
+                text(txt, size=txt_size, halign="center", valign="center");
+            if (svg != "")
+                resize([svg_w, 0], auto=true)
+                    import(svg, center=true);
+        }
+}
+
+// an adapter for a bare card in the pocket: a U-frame around the card (open at the top), in the
+// plane of the card
+module kd_label_adapter(label=KD_LABEL_SIZE, card=KD_CARD_BARE, adapter_t=KD_ADAPTER_T,
+                        clearance=KD_FRONT_LABEL_CLEARANCE)
+{
+    w = label[0] - 2*clearance;
+    h = label[1] - clearance;
+    assert(card[0] < w - 2 && card[1] < h - 1, "[KD_LABEL_ADAPTER] the card does not fit the pocket");
+    difference()
+    {
+        translate([-w/2, 0, 0])
+            cube([w, h, adapter_t]);
+        translate([-card[0]/2, h - card[1], -1])
+            cube([card[0], card[1] + 1, adapter_t + 2]);
+    }
 }
 
 // ----- separator and label flap -----------------------------------------------------------------
@@ -310,34 +389,34 @@ module kd_separator_2d(size=kd_drawer_size(), wall=KD_DRAWER_WALL, floor_t=KD_DR
         // tabs into the wall grooves
         translate([-(wi + wall_groove - c), groove_z + c])
             squarepp([2*(wi + wall_groove - c), wall_top - groove_z - c]);
-        // foot into the floor groove
+        // foot into the floor groove, reaching up into the body
         translate([-(fw/2 - c), floor_t - floor_groove[1] + c])
-            squarepp([fw - 2*c, floor_groove[1] - c + 0.01]);
+            squarepp([fw - 2*c, floor_groove[1] + 1]);
     }
 }
 
 // the separator as printed (flat); hinged = true adds the two outer knuckles of the label hinge
 module kd_separator(hinged=true, clearance=KD_SEP_CLEARANCE, slot=KD_SEP_SLOT, hinge=KD_SEP_HINGE,
-                    flap=KD_LABEL_FLAP, floor_t=KD_DRAWER_FLOOR, card=KD_CARD,
+                    hinge_w=KD_SEP_HINGE_W, floor_t=KD_DRAWER_FLOOR, card=KD_CARD,
                     label_gap=KD_SEP_LABEL_GAP)
 {
     t = slot - 2*clearance;
     sl = kd_sep_levels(floor_t, card, label_gap, hinge);
-    k = (flap[0] - 2*hinge[2])/4;   // outer knuckles take a quarter each, the flap the middle half
+    k = (hinge_w - 2*hinge[2])/4;   // outer knuckles take a quarter each, the flap the middle half
     linear_extrude(height=t)
         kd_separator_2d(clearance=clearance);
     if (hinged)
-        for (x0 = [-flap[0]/2, flap[0]/2 - k])
+        for (x0 = [-hinge_w/2, hinge_w/2 - k])
             kd_extrude_x(x0, x0 + k)
                 kd_knuckle_2d(sl[1], hinge, [sl[2] - 2, sl[2], t]);
 }
 
 // the label flap as printed (flat): its knuckle in the middle, the label plate beyond the knuckle
-// circle of the separator; the label goes on the top face
-module kd_label_flap(flap=KD_LABEL_FLAP, hinge=KD_SEP_HINGE)
+// circle of the separator, wider than the card so it can be lifted; the label goes on the top face
+module kd_label_flap(flap=KD_LABEL_FLAP, hinge=KD_SEP_HINGE, hinge_w=KD_SEP_HINGE_W)
 {
     R = hinge[1]/2;
-    k = (flap[0] - 2*hinge[2])/4;
+    k = (hinge_w - 2*hinge[2])/4;
     v0 = R + 0.5;
     translate([-flap[0]/2, v0, 0])
         cube([flap[0], flap[1], flap[2]]);

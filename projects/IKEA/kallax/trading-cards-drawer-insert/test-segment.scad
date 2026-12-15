@@ -11,11 +11,14 @@
 //   - with the tongues in, the bump clicks over the ridge: push the segment in until its front is
 //     KD_DRAWER_RECESS inside the outer face, then pull it out by about 5 mm
 //   - a separator (plain or hinged) sits in the grooves; the label flap turns on its filament pin
-//   - the handle slides up into its slots and holds; a label card goes into the pocket
-// Tune KD_TONGUE_CLEARANCE, KD_SEP_CLEARANCE, KD_HANDLE_CLEARANCE: only the small parts change.
+//   - the handle slides up into its slots and holds; a sleeved card, the printed front label and
+//     the adapter with a bare card go into the pocket
+// Tune KD_TONGUE_CLEARANCE, KD_SEP_CLEARANCE, KD_HANDLE_CLEARANCE, KD_FRONT_LABEL_CLEARANCE: only the
+// small parts change. KD_DRAWER_CLEARANCE and KD_LABEL_T_CLEARANCE change the drawer (never the
+// housing): the label is a whole number of layers thick, so its clearance is in the pocket.
 //
 // PART: "drawer-segment", "housing-ring", "tongues", "handle", "separator", "plain", "label",
-//       "assembly" (preview: the segment in the left slot of the ring, with its parts)
+//       "front-label", "adapter", "assembly" (preview: the segment in the left slot of the ring, with its parts)
 //     openscad -D 'PART="drawer-segment"' -o test-drawer-segment.stl test-segment.scad
 
 include<kallax-defaults.scad>
@@ -24,7 +27,7 @@ include<kallax-keys.scad>
 include<kallax-housing.scad>
 include<kallax-drawer.scad>
 
-PART = "assembly"; // ["drawer-segment", "housing-ring", "tongues", "handle", "separator", "plain", "label", "assembly"]
+PART = "assembly"; // ["drawer-segment", "housing-ring", "tongues", "handle", "separator", "plain", "label", "front-label", "adapter", "assembly"]
 
 $fa = 4;
 $fs = 0.25;
@@ -66,7 +69,7 @@ if (PART == "drawer-segment")
 else if (PART == "housing-ring")
     test_housing_ring();
 else if (PART == "tongues")
-    for (i = [0:1])
+    for (i = [0:len(KD_DETENT_SIDES) - 1])
         translate([0, i*(KD_TONGUE_W[1] + KD_TEST_SPACING), 0])
             kd_tongue();
 else if (PART == "handle")
@@ -77,6 +80,10 @@ else if (PART == "plain")
     kd_separator(hinged=false);
 else if (PART == "label")
     kd_label_flap();
+else if (PART == "front-label")
+    kd_front_label();
+else if (PART == "adapter")
+    kd_label_adapter();
 else if (PART == "assembly")
 {
     L = KD_TEST_DRAWER_L;

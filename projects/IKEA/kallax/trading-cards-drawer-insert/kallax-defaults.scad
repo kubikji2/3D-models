@@ -77,9 +77,9 @@ KD_FIN_DIVIDERS     = false;    // fins also at both ends of the divider
 KD_DETENT_Z         = 10;       // centre of the detent ridge, from the outer end
 KD_DETENT_H         = 0.8;      // height of the ridge above the floor crests
 KD_DETENT_W         = 12;       // width of the ridge (across the slot)
-KD_DETENT_X         = 23;       // centre of the ridge from the centre of the slot, clear of the
-                                // separator grooves (middle third) and of the bevels in the corners
-KD_DETENT_SIDES     = [-1, 1];  // ridges on both sides of the slot ([1] for one side only)
+KD_DETENT_X         = 0;        // centre of the ridge from the centre of the slot (one ridge in the
+                                // middle: the drawer keeps wide flat strips on the bed either side)
+KD_DETENT_SIDES     = [1];      // ridges at +X and/or -X: [1] one ridge, [-1, 1] one on each side
 KD_DETENT_FLAT      = 1;        // flat top of the ridge (along the depth), ramps are 45 deg
 
 // ===== stop frame and its bolts ===================================================================
@@ -99,15 +99,16 @@ KD_NUT_CLEARANCE    = 0.15;     // nut slot over the nut (deez-nuts clearance)
 // ===== drawer: body (fixed geometry; the small parts below carry the fits) ========================
 // Drawer frame: x across (0 in the middle of the slot), y from the front face (0) to the back,
 // z up from the bottom (0 = the floor crests of the housing). Printed upright, floor on the bed.
-KD_DRAWER_CLEARANCE = 0.5;      // the drawer is narrower than the slot by this, per side
+KD_DRAWER_CLEARANCE = 0.8;      // the drawer is narrower than the slot by this, per side
 KD_DRAWER_TOP_GAP   = 1.5;      // and lower than the slot by this (it rests on the floor crests)
-KD_DRAWER_BEVEL_GAP = 0.3;      // gap between its bevels and the posts in the slot corners
+KD_DRAWER_BEVEL_GAP = 0.5;      // gap between its bevels and the posts in the slot corners
 KD_DRAWER_RECESS    = 0.5;      // the front sits this much inside the outer face of the housing
 KD_DRAWER_WALL      = 2;        // side walls and back panel
 KD_DRAWER_FLOOR     = 8;        // floor: high enough for square inside corners (no inner bevel), so
                                 // cards and sleeves against a side wall stand flat; holds the detent
                                 // channel, the tongue and its flex room (prints with sparse infill)
 KD_DRAWER_WALL_H    = 2/3;      // side walls up to this part of the inside height (the top is open)
+KD_DRAWER_BACK_LOW  = true;     // the back panel only as high as the side walls (slides easier)
 KD_DETENT_CHANNEL   = [13, 1.1];// channel under the floor over each detent ridge [width, depth]
 
 // ===== drawer: separator grooves (fixed) ==========================================================
@@ -116,11 +117,14 @@ KD_SEP_SLOT         = 1.8;      // width of a groove
 KD_SEP_WALL_GROOVE  = 0.8;      // depth into the side walls (in the middle third of the inside height)
 KD_SEP_FLOOR_GROOVE = [1/3, 1]; // floor grooves [part of the inside width, centred; depth]
 KD_SEP_END_GAP      = 5;        // first and last groove from the front and back panels
+KD_SEP_LEAD_IN      = 1;        // 45 deg lead-in at the top of the grooves (half the floor groove depth
+                                // at most), so a separator finds its groove
 
 // ===== drawer: front panel, label, handle slots (fixed) ===========================================
 KD_HANDLE_BAND      = 10;       // band at the bottom of the front panel for the handle
-KD_LABEL_SIZE       = [64, 89.5];   // pocket for the label: a card 63 x 88 or a paper
-KD_LABEL_T          = 1;        // pocket thickness
+KD_LABEL_SIZE       = [67, 92.5];   // pocket for the label: a sleeved card, a printed label, or a bare
+                                // card in a printed adapter (it may cut 0.3 into the top bevels)
+                                // (pocket thickness KD_LABEL_T: below, with the front label)
 KD_LABEL_SKIN       = 1.2;      // front skin over the label
 KD_LABEL_BORDER     = 3;        // skin over the label edges (sides and bottom; open at the top)
 KD_HANDLE_SLOTS     = [-15, 15];// x of the dovetail slots in the band, open at the bottom
@@ -148,7 +152,23 @@ KD_CARD             = [66.5, 91.5]; // largest card the drawer takes [width, hei
 KD_SEP_MARGIN       = 1;        // separator body wider than the card, per side
 KD_SEP_LABEL_GAP    = 0.3;      // the label flap lies this much above the card tops
 KD_SEP_HINGE        = [2, 4, 0.4];  // hinge [pin hole (1.75 filament), knuckle diameter, gap]
-KD_LABEL_FLAP       = [60, 20, 1.2];// label flap [width, length from the hinge, thickness]
+KD_SEP_HINGE_W      = 60;       // width of the hinge (the flap's knuckle takes the middle half)
+KD_LABEL_FLAP       = [72, 20, 1.2];// label flap [width, length from the hinge, thickness]: wider than the
+                                // card, so it can be lifted at its sides
+KD_HANDLE_ROUND     = [3, 1.2]; // rounding of the handle [vertical edges, top edges]
+
+// ===== drawer: front labels (small parts in the label pocket) =====================================
+KD_FRONT_LABEL      = [0.6, 0.6];   // printed front label [base, relief] (3 + 3 layers of 0.2)
+KD_LABEL_T_CLEARANCE = 0.2;     // pocket thickness: clearance in front of and behind the label
+KD_LABEL_T          = KD_FRONT_LABEL[0] + KD_FRONT_LABEL[1] + 2*KD_LABEL_T_CLEARANCE;
+                                // pocket thickness (1.6): the label (1.2) and both clearances
+KD_FRONT_LABEL_CLEARANCE = 0.2; // label and adapter: per side across, and at the bottom of the pocket
+KD_FRONT_LABEL_TEXT = "";       // text in relief, centred in the window ("" for none)
+KD_FRONT_LABEL_TEXT_SIZE = 10;
+KD_FRONT_LABEL_SVG  = "";       // an SVG of your own in relief, centred in the window ("" for none)
+KD_FRONT_LABEL_SVG_W = 40;      // its width
+KD_CARD_BARE        = [63.6, 88.6]; // the opening of the adapter that holds a bare card in the pocket
+KD_ADAPTER_T        = KD_FRONT_LABEL[0] + KD_FRONT_LABEL[1]; // adapter thickness, as the label
 
 // ===== test prints ================================================================================
 KD_TEST_HEIGHT      = 120;      // print height (depth) of the test cells

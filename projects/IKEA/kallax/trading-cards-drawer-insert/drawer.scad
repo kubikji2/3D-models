@@ -1,11 +1,13 @@
 // mtg-kallax-drawers: the drawer
 //
 // PART: "drawer"       the drawer body as printed (24 per cube)
-//       "tongues"      the two detent tongues of one drawer (PETG), as printed
+//       "tongues"      the detent tongue(s) of one drawer (PETG), as printed
 //       "handle"       the handle, as printed
 //       "separator"    one separator with the hinge knuckles, as printed (flat)
 //       "plain"        one separator without the hinge (same body)
 //       "label"        one label flap for the hinged separator (pin: 1.75 mm filament)
+//       "front-label"  a printed label for the pocket in the front (KD_FRONT_LABEL_TEXT / _SVG)
+//       "adapter"      a frame that holds a bare card in the pocket (a sleeved card needs none)
 //       "assembly"     preview: the drawer with its tongues, handle, separators and label flaps
 //     openscad -D 'PART="drawer"' -o drawer.stl drawer.scad
 //
@@ -17,7 +19,7 @@ include<kallax-keys.scad>
 include<kallax-housing.scad>
 include<kallax-drawer.scad>
 
-PART = "assembly"; // ["drawer", "tongues", "handle", "separator", "plain", "label", "assembly"]
+PART = "assembly"; // ["drawer", "tongues", "handle", "separator", "plain", "label", "front-label", "adapter", "assembly"]
 
 $fa = 4;
 $fs = 0.25;
@@ -27,7 +29,7 @@ kd_drawer_report();
 if (PART == "drawer")
     kd_drawer();
 else if (PART == "tongues")
-    for (i = [0:1])
+    for (i = [0:len(KD_DETENT_SIDES) - 1])
         translate([0, i*(KD_TONGUE_W[1] + KD_TEST_SPACING), 0])
             kd_tongue();
 else if (PART == "handle")
@@ -38,6 +40,10 @@ else if (PART == "plain")
     kd_separator(hinged=false);
 else if (PART == "label")
     kd_label_flap();
+else if (PART == "front-label")
+    kd_front_label();
+else if (PART == "adapter")
+    kd_label_adapter();
 else if (PART == "assembly")
 {
     size = kd_drawer_size();
@@ -52,6 +58,11 @@ else if (PART == "assembly")
                     kd_tongue();
     color("orange")
         kd_handle();
+    // a printed label in the pocket, its relief facing out through the window
+    color("white")
+        translate([0, KD_LABEL_SKIN + KD_LABEL_T - KD_LABEL_T_CLEARANCE, KD_HANDLE_BAND])
+            rotate([90, 0, 0])
+                kd_front_label(txt=KD_FRONT_LABEL_TEXT == "" ? "MTG" : KD_FRONT_LABEL_TEXT);
     // three separators in the grooves, two with label flaps lying on the cards behind them
     seps = kd_sep_places();
     sl = kd_sep_levels();
