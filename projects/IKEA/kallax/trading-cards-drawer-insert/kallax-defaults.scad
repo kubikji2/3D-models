@@ -75,8 +75,10 @@ KD_FIN_TOOTH_W      = 0.7;      // ... this wide (1 line) ...
 KD_FIN_TOOTH_IN     = 0.6;      // ... reaching this far into the corner
 KD_FIN_DIVIDERS     = false;    // fins also at both ends of the divider
 KD_DETENT_Z         = 10;       // centre of the detent ridge, from the outer end
-KD_DETENT_H         = 0.8;      // height of the ridge above the floor crests
-KD_DETENT_W         = 12;       // width of the ridge (across the slot)
+KD_DETENT_H         = 1.8;      // height of the ridge above the floor crests
+KD_DETENT_W         = 10;       // width of the ridge (across the slot): narrower than the channel of
+                                // the drawer by its side clearance and more, so a drawer pushed to
+                                // one side does not ride up the ridge
 KD_DETENT_X         = 0;        // centre of the ridge from the centre of the slot (one ridge in the
                                 // middle: the drawer keeps wide flat strips on the bed either side)
 KD_DETENT_SIDES     = [1];      // ridges at +X and/or -X: [1] one ridge, [-1, 1] one on each side
@@ -109,7 +111,7 @@ KD_DRAWER_FLOOR     = 8;        // floor: high enough for square inside corners 
                                 // channel, the tongue and its flex room (prints with sparse infill)
 KD_DRAWER_WALL_H    = 2/3;      // side walls up to this part of the inside height (the top is open)
 KD_DRAWER_BACK_LOW  = true;     // the back panel only as high as the side walls (slides easier)
-KD_DETENT_CHANNEL   = [13, 1.1];// channel under the floor over each detent ridge [width, depth]
+KD_DETENT_CHANNEL   = [13, 2.2];// channel under the floor over each detent ridge [width, depth]
 
 // ===== drawer: separator grooves (fixed) ==========================================================
 KD_SEP_PITCH        = 5;        // grooves every this much along the drawer
@@ -137,9 +139,11 @@ KD_TONGUE_W         = [8, 10];  // dovetail slot [neck at the channel, width at 
 KD_TONGUE_T         = 1.6;      // strip thickness (slot height)
 KD_TONGUE_ROOT      = 30;       // held length from the back face
 KD_TONGUE_FREE      = 30;       // free length in front of it (pocket with flex room above)
-KD_TONGUE_FLEX      = 0.7;      // flex room above the free part
+KD_TONGUE_FLEX      = 2.1;      // flex room above the free part (more than the bump overlaps the ridge)
 KD_TONGUE_BUMP_Y    = 55;       // bump centre from the back face: the click at about 2/3 out
-KD_TONGUE_BUMP      = [0.9, 1]; // bump [below the strip, flat], 45 deg ramps
+KD_TONGUE_BUMP_GAP  = 0.3;      // the tip of the bump above the bottom of the drawer (it must not drag on
+                                // the floor of the housing); the bump fills the channel down to it
+KD_TONGUE_BUMP_FLAT = 1;        // flat at the tip of the bump (along the tongue), ramps are 45 deg
 
 // ===== drawer: fits of the small parts (tune these; reprint only the small part) ==================
 KD_TONGUE_CLEARANCE = 0.1;      // per side

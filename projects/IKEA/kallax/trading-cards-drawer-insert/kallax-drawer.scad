@@ -89,6 +89,15 @@ module kd_extrude_y(y0, y1)
             linear_extrude(height=y1 - y0)
                 children();
 
+// how far the tongue drops in its dovetail slot: its clearance on the sloped flanks
+function kd_tongue_drop(tongue_w=KD_TONGUE_W, tongue_t=KD_TONGUE_T, clearance=KD_TONGUE_CLEARANCE) =
+    clearance*tongue_t/((tongue_w[1] - tongue_w[0])/2);
+
+// height of the bump under the tongue: its tip bump_gap above the bottom of the drawer
+function kd_tongue_bump_h(tongue_w=KD_TONGUE_W, tongue_t=KD_TONGUE_T, channel=KD_DETENT_CHANNEL,
+                          bump_gap=KD_TONGUE_BUMP_GAP, clearance=KD_TONGUE_CLEARANCE) =
+    channel[1] - kd_tongue_drop(tongue_w, tongue_t, clearance) - bump_gap;
+
 // 45 deg lead-in at the top of a groove: the (y, z) outline of the cut, the groove 'slot' wide
 // at y, its mouth at z = top
 module kd_lead_in_2d(y, slot, top, lead)
@@ -106,7 +115,9 @@ module kd_drawer(size=kd_drawer_size(), bevels=kd_drawer_bevels(), length=undef,
                  back_low=KD_DRAWER_BACK_LOW, band=KD_HANDLE_BAND, label=KD_LABEL_SIZE, label_t=KD_LABEL_T, skin=KD_LABEL_SKIN,
                  border=KD_LABEL_BORDER, handle_slots=KD_HANDLE_SLOTS, dovetail=KD_HANDLE_DOVETAIL,
                  tongue_w=KD_TONGUE_W, tongue_t=KD_TONGUE_T, tongue_root=KD_TONGUE_ROOT,
-                 tongue_free=KD_TONGUE_FREE, tongue_flex=KD_TONGUE_FLEX)
+                 tongue_free=KD_TONGUE_FREE, tongue_flex=KD_TONGUE_FLEX, bump_gap=KD_TONGUE_BUMP_GAP,
+                 tongue_clearance=KD_TONGUE_CLEARANCE, detent_h=KD_DETENT_H, detent_w=KD_DETENT_W,
+                 clearance=KD_DRAWER_CLEARANCE)
 {
     L = is_undef(length) ? size[1] : length;
     W = size[0];
@@ -127,8 +138,20 @@ module kd_drawer(size=kd_drawer_size(), bevels=kd_drawer_bevels(), length=undef,
     assert(band + label[1] <= H, "[KD_DRAWER] the label does not fit above the handle band");
     assert(label[0]/2 < W/2 - bevels[1] + 0.5,
            str("[KD_DRAWER] the label pocket cuts ", label[0]/2 - (W/2 - bevels[1]), " into the top bevels"));
-    assert(floor_t - floor_groove[1] - min(lead_in, floor_groove[1]/2) > channel[1] + tongue_t + tongue_flex + 0.6,
-           "[KD_DRAWER] the floor grooves come too close to the tongue slot under them");
+    assert(floor_t - floor_groove[1] >= channel[1] + tongue_t + tongue_flex + 0.6,
+           str("[KD_DRAWER] the floor grooves come too close to the flex room of the tongue under them (",
+               floor_t - floor_groove[1] - channel[1] - tongue_t - tongue_flex, " left)"));
+    // the detent: the ridge passes under the channel, the bump overlaps it, the tongue can lift that far
+    overlap = detent_h - bump_gap;
+    lift = tongue_flex + kd_tongue_drop(tongue_w, tongue_t, tongue_clearance) + tongue_clearance;
+    assert(channel[1] >= detent_h + 0.3, "[KD_DRAWER] the detent ridge does not pass under the channel");
+    assert(channel[0]/2 >= detent_w/2 + clearance + 0.2,
+           "[KD_DRAWER] the channel is too narrow: a drawer pushed to one side rides up the detent ridge");
+    assert((tongue_w[0] - 1)/2 + clearance <= detent_w/2,
+           "[KD_DRAWER] the ridge is too narrow: a drawer pushed to one side lets the bump miss it");
+    assert(overlap > 0, "[KD_DRAWER] the bump does not reach the detent ridge");
+    assert(lift >= overlap + 0.4, str("[KD_DRAWER] the tongue can lift ", lift, ", the bump overlaps the ridge by ",
+                                      overlap, ": more flex room"));
     fl_lead = min(lead_in, floor_groove[1]/2);
 
     difference()
@@ -212,7 +235,8 @@ module kd_drawer(size=kd_drawer_size(), bevels=kd_drawer_bevels(), length=undef,
 // the tongue as printed (its top face on the bed, the bump up); in use it lies in the slot with
 // its end flush with the back face of the drawer and the bump hanging into the channel
 module kd_tongue(tongue_w=KD_TONGUE_W, tongue_t=KD_TONGUE_T, tongue_root=KD_TONGUE_ROOT,
-                 tongue_free=KD_TONGUE_FREE, bump_y=KD_TONGUE_BUMP_Y, bump=KD_TONGUE_BUMP,
+                 tongue_free=KD_TONGUE_FREE, bump_y=KD_TONGUE_BUMP_Y, channel=KD_DETENT_CHANNEL,
+                 bump_gap=KD_TONGUE_BUMP_GAP, bump_flat=KD_TONGUE_BUMP_FLAT,
                  clearance=KD_TONGUE_CLEARANCE)
 {
     l = tongue_root + tongue_free - 1;
@@ -220,7 +244,9 @@ module kd_tongue(tongue_w=KD_TONGUE_W, tongue_t=KD_TONGUE_T, tongue_root=KD_TONG
     top = tongue_w[1] - 2*clearance;
     neck = tongue_w[0] - 2*clearance;
     bw = neck - 1;
+    bh = kd_tongue_bump_h(tongue_w, tongue_t, channel, bump_gap, clearance);
     assert(bump_y > tongue_root && bump_y < l, "[KD_TONGUE] the bump must sit on the free part");
+    assert(bh > 0.6, "[KD_TONGUE] the bump is too low: a deeper channel or a smaller bump gap");
     // as printed: the wide (top) face on the bed, the neck face up, the bump on it
     rotate([90, 0, 90])
         linear_extrude(height=l)
@@ -230,8 +256,8 @@ module kd_tongue(tongue_w=KD_TONGUE_W, tongue_t=KD_TONGUE_T, tongue_root=KD_TONG
         rotate([90, 0, 0])
             translate([0, 0, -bw/2])
                 linear_extrude(height=bw)
-                    polygon([[-bump[1]/2 - bump[0], 0], [bump[1]/2 + bump[0], 0],
-                             [bump[1]/2, bump[0]], [-bump[1]/2, bump[0]]]);
+                    polygon([[-bump_flat/2 - bh, 0], [bump_flat/2 + bh, 0],
+                             [bump_flat/2, bh + 0.01], [-bump_flat/2, bh + 0.01]]);
 }
 
 // ----- handle -----------------------------------------------------------------------------------
@@ -442,6 +468,10 @@ module kd_drawer_report(size=kd_drawer_size(), bevels=kd_drawer_bevels(), wall=K
              " wide, up to ", sl[2], " (card tops ", sl[0], "), hinge axis ", sl[1],
              ", knuckle tops ", knuckle_top, " (drawer top ", size[2], "), at ",
              len(kd_sep_places(size)), " places"));
+    bh = kd_tongue_bump_h();
+    echo(str("[KD] detent: the bump ", bh, " high, its tip ", KD_TONGUE_BUMP_GAP, " above the drawer bottom, overlaps the ridge by ",
+             KD_DETENT_H - KD_TONGUE_BUMP_GAP, "; the tongue can lift ",
+             KD_TONGUE_FLEX + kd_tongue_drop() + KD_TONGUE_CLEARANCE));
     if (knuckle_top > size[2])
         echo(str("[KD] WARNING: the knuckles stand ", knuckle_top - size[2], " over the drawer, ",
                  size[2] + top_gap - knuckle_top, " under the roof of the slot"));
