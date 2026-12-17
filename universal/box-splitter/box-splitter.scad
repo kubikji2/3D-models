@@ -95,17 +95,30 @@ module horizontal_box_splitter(
     
     usable_length = length - 2*minimal_end_offset; 
     end_offset = minimal_end_offset + (usable_length-floor(usable_length/groove_spacings)*groove_spacings)/2;
-    echo(minimal_end_offset);
-    echo(end_offset);
+    //echo(minimal_end_offset);
+    //echo(end_offset);
 
     difference()
     {
         cubepp([length, wall_thickness, height], align="xz");
         
+        // inner holes
         translate([0,0,height/2-clearance])
-        for (x_off=[0:groove_spacings:usable_length])
+        for (x_off=[groove_spacings:groove_spacings:usable_length-groove_spacings])
         {
             translate([end_offset+x_off,0,0])
+                groove(height=height, wall_thickness=wall_thickness, clearance=clearance);
+        }
+
+        // ending holes
+        translate([0,0,height/2+clearance])
+        rotate([180,0,0])
+        {
+
+            translate([end_offset+usable_length,0,0])
+                groove(height=height, wall_thickness=wall_thickness, clearance=clearance);
+    
+            translate([end_offset,0,0])
                 groove(height=height, wall_thickness=wall_thickness, clearance=clearance);
         }
     }
