@@ -111,3 +111,22 @@ module horizontal_box_splitter(
     }
 }
 
+
+module short_vertical_splitter(
+    tube_size,
+    height,
+    wall_thickness,
+    end_offset,
+    clearance)
+{
+    length = tube_size + wall_thickness + 2*end_offset; 
+    difference()
+    {
+        cubepp([length, wall_thickness, height], align="z");
+        
+        mirrorpp([1,0,0], true)
+            translate([length/2-end_offset,0,height/2-clearance])
+                groove(height=height, wall_thickness=wall_thickness, clearance=clearance);
+        
+    }
+}

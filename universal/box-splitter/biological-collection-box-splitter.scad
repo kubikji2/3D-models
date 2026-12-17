@@ -42,3 +42,22 @@ horizontal_box_splitter(
     groove_spacings=groove_spacings,
     clearance=strip_clearance);
 //*/
+
+// short test tube
+/*
+short_vertical_splitter(
+    tube_size=min(tube_sizes),
+    height=strip_h,
+    wall_thickness=strip_wt,
+    end_offset = strip_wt/2,
+    clearance=strip_clearance);
+*/
+
+/*
+short_vertical_splitter(
+    tube_size=max(tube_sizes),
+    height=strip_h,
+    wall_thickness=strip_wt,
+    end_offset = strip_wt/2,
+    clearance=strip_clearance);
+*/
