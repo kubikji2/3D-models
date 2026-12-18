@@ -9,19 +9,19 @@ strip_clearance = 0.15;
 strip_wt = 2.4;
 
 groove_spacings = 10;
-groove_minimal_offset = strip_wt;
+groove_minimal_offset = 4;
 
 tube_sizes = [52, 62];
 
 grooves_offset = 3;
 
-///*
+/*
 groove_tester(
     length=30,
     height=strip_h,
     wall_thickness=strip_wt,
     clearance=strip_clearance);
-//*/
+*/
 
 /*
 vertical_box_splitter(
@@ -33,7 +33,7 @@ vertical_box_splitter(
     clearance=strip_clearance);
 */
 
-/*
+///*
 horizontal_box_splitter(
     length=box_width,
     height=strip_h,
@@ -41,7 +41,7 @@ horizontal_box_splitter(
     wall_thickness=strip_wt,
     groove_spacings=groove_spacings,
     clearance=strip_clearance);
-*/
+//*/
 
 // short test tube
 /*

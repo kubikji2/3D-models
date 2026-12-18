@@ -13,7 +13,7 @@ function get_groove_positions(pos, groove_spacings, max_position) =
                 each el
             ]);
 
-module groove(height, wall_thickness, clearance)
+module groove(height, wall_thickness, clearance, is_on_side=false)
 {
 
     difference()
@@ -27,11 +27,18 @@ module groove(height, wall_thickness, clearance)
                         mod_list=[bevel(wall_thickness/3, where="z-edges")]);
     }
 
-    mirrorpp([0,1,0],true)
+
+    translate([0,wall_thickness/6,0])
+        cubepp( [wall_thickness, wall_thickness, 3*height],
+                align="y",
+                mod_list=[bevel(wall_thickness/3, where="z-edges")]);
+
+    mirrorpp([0,1,0])
         translate([0,wall_thickness/6,0])
             cubepp( [wall_thickness, wall_thickness, 3*height],
-                    align="y",
+                    align=str("y",(is_on_side ? "z" : "")),
                     mod_list=[bevel(wall_thickness/3, where="z-edges")]);
+
 
 }
 
@@ -90,13 +97,14 @@ module horizontal_box_splitter(
     minimal_end_offset,
     wall_thickness,
     groove_spacings,
-    clearance)
+    clearance,
+    is_reinforced=true)
 {
     
     usable_length = length - 2*minimal_end_offset; 
     end_offset = minimal_end_offset + (usable_length-floor(usable_length/groove_spacings)*groove_spacings)/2;
-    //echo(minimal_end_offset);
-    //echo(end_offset);
+    echo(minimal_end_offset);
+    echo(end_offset);
 
     difference()
     {
@@ -107,7 +115,7 @@ module horizontal_box_splitter(
         for (x_off=[groove_spacings:groove_spacings:usable_length-groove_spacings])
         {
             translate([end_offset+x_off,0,0])
-                groove(height=height, wall_thickness=wall_thickness, clearance=clearance);
+                groove(height=height, wall_thickness=wall_thickness, clearance=clearance, is_on_side=is_reinforced);
         }
 
         // ending holes
@@ -115,7 +123,7 @@ module horizontal_box_splitter(
         rotate([180,0,0])
         {
 
-            translate([end_offset+usable_length,0,0])
+            translate([length-end_offset,0,0])
                 groove(height=height, wall_thickness=wall_thickness, clearance=clearance);
     
             translate([end_offset,0,0])
