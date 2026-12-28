@@ -40,7 +40,8 @@ horizontal_box_splitter(
     minimal_end_offset=groove_minimal_offset,
     wall_thickness=strip_wt,
     groove_spacings=groove_spacings,
-    clearance=strip_clearance);
+    clearance=strip_clearance,
+    is_reinforced=false);
 //*/
 
 // short test tube
