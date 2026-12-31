@@ -1,4 +1,43 @@
-include<../../lib/solidpp/solidpp.scad>
+// drawer-organizers: boxes filling a drawer in a grid
+// '-> parts/<name>.scad: include this file, call drawer_organizers_part("<name>")
+// '-> variants/<variant>.scad: assignments overriding drawer-organizers-defaults.scad
+
+include<drawer-organizers-defaults.scad>
+use<../../lib/solidpp/solidpp.scad>
+
+DO_PART = "box"; // ["box"]
+
+drawer_organizers_part(DO_PART);
+
+// one printable part, from the DO_ parameters (the defaults, overridden by the variant)
+module drawer_organizers_part(part)
+{
+    $fa = DO_FA;
+    $fs = DO_FS;
+
+    box = do_box_size(DO_BOX, DO_DRAWER, DO_CLEARANCE, DO_COUNT);
+    wt = __do_val(DO_WT, box);
+    echo(str("[DO] box ", box, is_undef(DO_BOX) || len([for (v = DO_BOX) if (is_undef(v)) v]) > 0
+             ? str(" (drawer ", DO_DRAWER, ", ", DO_COUNT[0], " x ", DO_COUNT[1], ")") : ""));
+    assert(box.x > 2*wt && box.y > 2*wt && box.z > 0, str("[DO] the boxes are too small: ", box));
+
+    if (part == "box")
+        drawer_organizer(box.x, box.y, box.z, wt, __do_val(DO_BT, box), __do_val(DO_CORNER_ROUNDING, box),
+                         __do_val(DO_HOLDER_H, box), __do_val(DO_HOLDER_ROUNDING, box),
+                         __do_val(DO_HOLDER_TRANSITION, box),
+                         __do_val(DO_LABEL_H, box), __do_val(DO_LABEL_L, box), __do_val(DO_LABEL_Z, box),
+                         __do_val(DO_LABEL_T, box), __do_val(DO_LABEL_WT, box), __do_val(DO_LABEL_STOPPER, box));
+    else
+        assert(false, str("[DO] unknown part: ", part));
+}
+
+// the outer size of a box: the items of box that are set, the rest from partitioning the drawer
+function do_box_size(box, drawer, clearance, count) =
+    let(p = get_organizer_dimension(drawer, clearance, count[0], count[1]))
+    [for (i = [0:2]) is_undef(box) || is_undef(box[i]) ? p[i] : box[i]];
+
+// a parameter: a number, or a function of the outer size of the box
+function __do_val(v, box) = is_function(v) ? v(box) : v;
 
 function get_organizer_dimension(drawer_size, clearance, x_organizer_count, y_organizer_count) =
     [   (drawer_size.x - 2*(x_organizer_count+1)*clearance)/x_organizer_count,
@@ -64,7 +103,5 @@ module drawer_organizer(x, y, z, wt, bt=undef, corner_rounding = 1,
                     cubepp([label_t+2*label_wt, label_l + 2*label_wt, 2*label_wt],align="z");
             }
             //coordinate_frame();
-
-
 
 }
